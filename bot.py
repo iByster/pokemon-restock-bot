@@ -906,6 +906,9 @@ def main():
                         state.setdefault("pages", {})[k] = v
         except (OSError, ValueError):
             pass
+    commands = poll_commands(state)
+    if os.environ.get("FAST_RUN") and "deals" not in commands:
+        shops = [s for s in shops if not s.get("use_proxy")]  # proxy shops run every PROXY_EVERY s
     INERTIA.clear()
     INERTIA.update(state.get("inertia", {}))
     report = bool(os.environ.get("REPORT"))
@@ -1075,7 +1078,6 @@ def main():
     if local.hour >= DAILY_HOUR and state.get("daily") != today and not os.environ.get("NO_DAILY"):
         messages.append(health_text(state, all_shops, f"📊 Daily health check · {local:%d %b}"))
         state["daily"] = today
-    commands = poll_commands(state)
     if "status" in commands:
         messages.append(health_text(state, all_shops, f"📋 Status · {local:%d %b %H:%M}"))
     if "deals" in commands or not state.get("deals_intro"):
@@ -1086,7 +1088,7 @@ def main():
                    for shop, items, _, _ in results]
         on_sale = [(name, deals) for name, deals in on_sale if deals]
         messages.append(f"🏷 <b>Running promotions</b> in {len(on_sale)} shops. "
-                        f"Send /deals any time for this list."
+                        f"Send /deals any time for this list." + (" (Krit + Noriel run on GitHub: their price drops still alert live, but are not listed here.)" if skip else "")
                         if on_sale else "🏷 No promotions found right now.")
         messages.extend(deals_msg(name, deals) for name, deals in on_sale)
 
