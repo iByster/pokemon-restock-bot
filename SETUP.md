@@ -1,50 +1,86 @@
-# Pokémon / Riftbound restock bot — setup
+# Pokemon / Riftbound restock bot  setup
 
-Checks 20 Romanian shops every ~5 minutes and messages you on Telegram when a
-Pokémon or Riftbound product is **new** or **back in stock**. Free, runs in the
-cloud, laptop can be off. Takes ~15 minutes, all doable from your phone.
+Watches 23 Romanian TCG shops and sends a Telegram message when a Pokemon or
+Riftbound product is NEW, BACK IN STOCK or CHEAPER. Merch (Funko, plush, clothes...),
+singles under 50 lei and price increases are ignored.
 
-## 1. Make your Telegram bot (3 min)
-1. In Telegram, open **@BotFather** → send `/newbot`.
-2. Pick a name (e.g. *Restock Alerts*) and a username ending in `bot`.
-3. BotFather replies with a **token** like `123456789:AA...`. Copy it. Keep it private.
-4. Open your new bot and send it any message (e.g. `hi`).
-5. In a browser open:
-   `https://api.telegram.org/bot<YOUR_TOKEN>/getUpdates`
-   Find `"chat":{"id":` — the number after it is your **chat ID**.
+## How it runs (3 workers)
 
-## 2. Make a GitHub account + repo (5 min)
-1. Sign up free at github.com.
-2. Create a new repository, e.g. `pokemon-restock-bot`.
-   - Set it to **Public** (public repos get unlimited free run time; your token stays secret either way).
-3. Upload these files, keeping the folders:
-   - `bot.py`
-   - `shops.json`
-   - `requirements.txt`
-   - `.github/workflows/watch.yml`
+| Worker | Shops | How often | Cost |
+|---|---|---|---|
+| Oracle Cloud server (Always Free VM, Frankfurt) | 14 shops directly | ~every 1 min | free |
+| Same server, through a residential proxy (DataImpulse) | 6 shops that block servers (`"use_proxy": true`) | every 2 min | ~$1 per GB |
+| GitHub Actions (this repo, public = free minutes) | Krit, Noriel, Smyk (block the server and the proxy) | ~every 1 min | free |
 
-   On phone: **Add file → Create new file**, type the name exactly
-   (for the workflow type `.github/workflows/watch.yml` — the slashes create folders),
-   paste the contents, **Commit**. Repeat per file.
+- The server runs `loop.sh` forever (systemd service `restock`).
+- Every 5 min the server starts the GitHub workflow (`kick_github.sh`, systemd timer `kick-github`).
+  Each GitHub run checks its shops 5 times, ~1 min apart, and uploads its results (artifact `kn-state`);
+  the server downloads them so `/status` covers every shop.
+- Only the server answers Telegram commands and sends the daily health check.
 
-## 3. Add your secrets (2 min)
-Repo → **Settings → Secrets and variables → Actions → New repository secret**:
-- `TELEGRAM_TOKEN` = the token from BotFather
-- `TELEGRAM_CHAT_ID` = your chat ID
+## Telegram commands
 
-## 4. Turn it on and test (2 min)
-1. Repo → **Actions** tab → enable workflows if asked.
-2. Click **Restock watch → Run workflow** (leave "test report" ticked).
-3. Within ~1 minute you get a Telegram **report**: ✅ / ❌ per shop and how many products it found.
+- `/status` - every shop, product counts, problems.
+- `/deals` (also `/promo`, `/oferte`, `/reduceri`) - running promotions (server shops).
 
-The first run only *learns* what's already listed — no alerts. From then on you
-only hear about new and restocked items.
+## Built-in alarms
 
-## Good to know
-- **Speed:** every 5 minutes, but GitHub sometimes starts runs a few minutes late.
-- **Singles are skipped** (Secret Cards singles, toy-shop plushies) so you don't get spammed.
-- **eMAG is excluded**, as you asked. **Flamey** is paused (its shop was in maintenance).
-- **Carturesti and Smyk** couldn't be tested — check them in the first report.
-- If a shop stops loading for about an hour you get one ⚠️ message, and a ✅ when it's back.
-- To pause a shop, set `"enabled": false` in `shops.json`. To add one, send Claude the link.
-- Big drops (12+ items at once from one shop) arrive as one summary message.
+- A shop not loading for ~6 hours -> warning (and an all-clear when it's back).
+- A shop suddenly showing far fewer products than usual (page changed) -> warning.
+- `bot.py` crashing 5 rounds in a row on the server -> warning (sent by `loop.sh`).
+- The server not starting GitHub for 20+ min (server down) -> warning from GitHub's own timer,
+  at most about once an hour.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `bot.py` | the checker: reads shops, compares with last time, sends alerts |
+| `shops.json` | the shop list: URLs, `use_proxy`, `exclude`, `enabled` |
+| `loop.sh` | server loop (speeds come from `.env`) |
+| `kick_github.sh` | starts the GitHub run, fetches its results |
+| `.github/workflows/watch.yml` | GitHub run for Krit, Noriel, Smyk (+ server watchdog) |
+| `.github/workflows/test-shops.yml` | manual test: can GitHub reach a shop? (sends nothing) |
+
+## Server settings (`/home/ubuntu/bot/.env`, never committed)
+
+```
+TELEGRAM_TOKEN=...        # from @BotFather
+TELEGRAM_CHAT_ID=...      # your chat id
+PROXY_URL=http://...      # DataImpulse proxy line
+GH_TOKEN=github_pat_...   # fine-grained token, this repo only, Actions: read and write
+FAST=60                   # seconds between rounds
+PROXY_EVERY=120           # seconds between proxy rounds
+SKIP_SHOPS=Krit,Noriel,Smyk
+EXTERNAL_STATE=/home/ubuntu/bot/state/kn_state.json
+SPEED_NOTE="..."          # line shown in /status
+```
+
+GitHub secrets (Settings -> Secrets -> Actions): `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`, `PROXY_URL`.
+
+## Everyday operations (on the server)
+
+Get in: Oracle console -> Cloud Shell -> `ssh -i ~/.ssh/restockbot ubuntu@$(cat ~/bot_ip)`
+
+```
+systemctl status restock                      # is the bot running?
+sudo journalctl -u restock -n 50              # recent output / errors
+sudo journalctl -u kick-github -n 10          # GitHub starts (expect "-> 204")
+sudo systemctl restart restock                # after editing .env, bot.py or shops.json
+git pull / git commit / git push              # the server pushes with its deploy key
+```
+
+## When a shop breaks
+
+1. Test it from the server: `curl -s -o /dev/null -w '%{http_code}' <url>`.
+2. Blocked from the server? Set `"use_proxy": true` in `shops.json` (costs proxy data).
+3. Blocked through the proxy too? Run the "Test shops from GitHub" workflow; if GitHub
+   reaches it, add it to `ONLY_SHOPS` in `watch.yml` and to `SKIP_SHOPS` in `.env`.
+4. Behind Cloudflare's "Just a moment" check everywhere? Pause it (`"enabled": false`).
+   The bot does not try to get around bot checks.
+
+## Rollback
+
+- Branch `stable` = last known-good version from before the server move.
+- To go back to GitHub-only: remove `ONLY_SHOPS`, `NO_COMMANDS`, `NO_DAILY` from `watch.yml`
+  and run `sudo systemctl disable --now restock kick-github.timer` on the server.

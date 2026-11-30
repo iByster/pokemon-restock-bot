@@ -16,6 +16,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read   # watchdog: see when the Oracle server last started a run
 
 jobs:
   watch:
@@ -39,6 +40,26 @@ jobs:
           path: state
           key: state-kn-${{ github.run_id }}
           restore-keys: state-kn-
+
+      # Watchdog: GitHub's own 5-min timer still fires now and then. If the Oracle server
+      # hasn't started a run for 20+ min, the server (20 shops) is probably down.
+      # Warns at most about once an hour (only in the first 10 minutes of each hour).
+      - name: Watchdog (is the Oracle server alive?)
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          last=$(gh api "repos/${{ github.repository }}/actions/workflows/watch.yml/runs?event=workflow_dispatch&per_page=1" --jq '.workflow_runs[0].created_at' || true)
+          [ -z "$last" ] && exit 0
+          age=$(( ( $(date +%s) - $(date -d "$last" +%s) ) / 60 ))
+          echo "Oracle server last started a run $age min ago"
+          if [ $age -ge 20 ] && [ $((10#$(date +%M))) -lt 10 ]; then
+            curl -s -m 15 -o /dev/null "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" \
+              --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+              --data-urlencode "text= The Oracle server looks DOWN: it hasn't started GitHub for $age min, so 20 shops are not being checked. Open the Oracle console and check the restock-bot server."
+          fi
 
       - name: Check shops
         env:

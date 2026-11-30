@@ -168,7 +168,8 @@
       ],
       "paged_from": 1,
       "note": "Pages count from 0 here: the second page is p=1. The search (?c=pokemon) misses products whose title lacks the word Pokemon (e.g. 'Mega Forces Tin 26Q3'), so the English Pokemon category's newest page is read too.",
-      "delay": 3
+      "delay": 3,
+      "exclude": "one[ -]?piece|dragon ?ball|digimon|yu-?gi-?oh|lorcana|magic|\\bmtg\\b|flesh and blood|star wars|union arena|formula ?1|naruto|weiss|gundam|disney"
     },
     {
       "name": "The Guild Hall",

@@ -100,10 +100,10 @@ MIN_PAGE_DELAY = 1.5       # seconds between pages of one shop, on top of its ow
 MAX_EXTRA_PAGES = 30       # safety limit for "paged_urls"
 INERTIA = {}               # site build ids, kept in the saved state
 PAGE_STATS = {}            # (shop name, page) -> items found, or -1 on error
-PAGES_BAD_BEFORE_WARNING = 72   # ~6 hours of failed runs for one page: short outages aren't news
+PAGES_BAD_BEFORE_WARNING = 360  # ~6 hours of failed 1-minute runs for one page: short outages aren't news
 DAILY_HOUR = 9             # daily health report, Romanian time
 MISSES_FOR_GONE = 3        # runs an item must be missing before "reappear" counts
-FAILS_BEFORE_WARNING = 72  # ~6 hours at 5-minute runs; the daily report still shows shorter ones
+FAILS_BEFORE_WARNING = 360  # kept for reference; shop outages now warn after 6 hours by the clock
 MAX_ALERTS_PER_SHOP = 12
 
 
@@ -636,6 +636,10 @@ def check_shop(shop):
     if shop.get("exclude"):
         ex = re.compile(shop["exclude"], re.I)
         items = {k: v for k, v in items.items() if not ex.search(v["title"] + " " + k)}
+    plain = {v["title"].strip().lower() for v in items.values()}
+    items = {k: v for k, v in items.items()
+             if not (re.match(r"(?i)raw cards\s*-\s*", v["title"])
+                     and re.sub(r"(?i)^raw cards\s*-\s*", "", v["title"]).strip().lower() in plain)}
     for v in items.values():
         v["kind"] = classify(v["title"], v["url"], v.get("hint"))
     merch = [v["title"] for v in items.values() if v["kind"] == "merch"]
@@ -952,7 +956,7 @@ def main():
 
         if not usable:
             st["fails"] += 1
-            if st["fails"] >= FAILS_BEFORE_WARNING and not st["warned"] and st["init"]:
+            if now - st.get("last_ok", now) >= 6 * 3600 and not st["warned"] and st["init"]:
                 messages.append(f"⚠️ <b>{html.escape(name)}</b> hasn't loaded for about 6 hours. "
                                 f"The shop may be down or blocking the bot.")
                 st["warned"] = True
@@ -961,6 +965,16 @@ def main():
             messages.append(f"✅ <b>{html.escape(name)}</b> is reachable again.")
         st["fails"], st["warned"] = 0, False
         usable_shops.add(name)
+        n_now = len(items)
+        base = st.get("base_n")
+        if base and st.get("init") and base >= 10 and n_now < base * 0.6 and not st.get("drop_warned"):
+            messages.append(f" <b>{html.escape(name)}</b> shows only {n_now} products (usually ~{round(base)}). "
+                            f"Its page may have changed, so alerts from it could be missed.")
+            st["drop_warned"] = True
+        elif st.get("drop_warned") and base and n_now >= base * 0.8:
+            messages.append(f" <b>{html.escape(name)}</b> is back to normal ({n_now} products).")
+            st["drop_warned"] = False
+        st["base_n"] = n_now if not base else base * 0.995 + n_now * 0.005  # slow-moving usual count
         st["last_n"] = len(items)
         st["last_av"] = sum(1 for i in items.values() if i["available"])
         st["last_pr"] = sum(1 for i in items.values() if i["price"])
