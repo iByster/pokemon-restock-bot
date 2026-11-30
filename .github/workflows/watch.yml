@@ -20,7 +20,7 @@ permissions:
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,7 +47,14 @@ jobs:
           PROXY_URL: ${{ secrets.PROXY_URL }}
           ONLY_SHOPS: "Krit,Noriel"
           REPORT: ${{ github.event_name == 'workflow_dispatch' && inputs.report && '1' || '' }}
-        run: python bot.py
+        run: |
+          # GitHub starts at most every 5 min, so each run checks 5 times, ~1 min apart
+          for i in 1 2 3 4 5; do
+            start=$(date +%s)
+            python bot.py || true
+            export REPORT=""
+            [ $i -lt 5 ] && sleep $(( 60 - ($(date +%s) - start) > 5 ? 60 - ($(date +%s) - start) : 5 ))
+          done
 
       - uses: actions/cache/save@v4
         if: always()
