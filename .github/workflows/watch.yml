@@ -46,6 +46,8 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PROXY_URL: ${{ secrets.PROXY_URL }}
           ONLY_SHOPS: "Krit,Noriel"
+          NO_COMMANDS: "1"   # the Oracle server answers /status for all shops
+          NO_DAILY: "1"      # and sends the one daily health check
           REPORT: ${{ github.event_name == 'workflow_dispatch' && inputs.report && '1' || '' }}
         run: |
           # GitHub starts at most every 5 min, so each run checks 5 times, ~1 min apart
@@ -55,6 +57,15 @@ jobs:
             export REPORT=""
             if [ $i -lt 5 ]; then sleep $(( 60 - ($(date +%s) - start) > 5 ? 60 - ($(date +%s) - start) : 5 )); fi
           done
+
+      # The Oracle server downloads this to show Krit + Noriel in /status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kn-state
+          path: state/state.json
+          retention-days: 1
+          overwrite: true
 
       - uses: actions/cache/save@v4
         if: always()

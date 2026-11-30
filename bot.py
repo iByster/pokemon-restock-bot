@@ -1,6 +1,6 @@
 """Pokémon / Riftbound restock watcher for Romanian shops.
 
-Runs every few minutes (GitHub Actions), checks each shop in shops.json and
+Runs in a loop on the Oracle server (loop.sh), checks each shop in shops.json and
 sends a Telegram message when a product is NEW, BACK IN STOCK or CHEAPER.
 
 Env vars:
@@ -784,7 +784,8 @@ def health_text(state, shops, title):
     runs = [t for t in state.get("runs", []) if now - t < 24 * 3600]
     pages = state.get("pages", {})
     lines = [f"<b>{html.escape(title)}</b>",
-             f"Checks in the last 24h: {len(runs)} (target ~288, one every 5 min)", ""]
+             f"Checks in the last 24h: {len(runs)} (target ~{86400 // max(1, int(os.environ.get('FAST', '60') or 60))}, one about every {int(os.environ.get('FAST', '60') or 60)} s)",
+             os.environ.get("SPEED_NOTE", ""), ""]
     problems = 0
     for s in shops:
         name = s["name"]
@@ -814,6 +815,8 @@ def poll_commands(state):
     token = os.environ.get("TELEGRAM_TOKEN")
     chat = os.environ.get("TELEGRAM_CHAT_ID")
     wanted = set()
+    if os.environ.get("NO_COMMANDS"):
+        return wanted
     if not token or not chat:
         return wanted
     try:
@@ -884,12 +887,25 @@ def main():
     skip = [x.strip() for x in os.environ.get("SKIP_SHOPS", "").split(",") if x.strip()]
     if only:
         shops = [s for s in shops if s["name"] in only]
+    all_shops = list(shops)
     if skip:
         shops = [s for s in shops if s["name"] not in skip]
-    all_shops = list(shops)
     if not os.environ.get("PROXY_URL", "").strip():
         shops = [s for s in shops if not s.get("use_proxy")]  # no proxy saved yet
     state = load_state()
+    ext_file = os.environ.get("EXTERNAL_STATE", "")
+    if skip and ext_file and os.path.exists(ext_file):
+        try:
+            with open(ext_file, encoding="utf-8") as f:
+                ext = json.load(f)
+            for n in skip:
+                if n in ext.get("shops", {}):
+                    state.setdefault("shops", {})[n] = ext["shops"][n]
+                for k, v in ext.get("pages", {}).items():
+                    if k.startswith(n + " | "):
+                        state.setdefault("pages", {})[k] = v
+        except (OSError, ValueError):
+            pass
     INERTIA.clear()
     INERTIA.update(state.get("inertia", {}))
     report = bool(os.environ.get("REPORT"))
@@ -1056,7 +1072,7 @@ def main():
     # ------------------------------------------------ daily report + /status
     local = datetime.now(ZoneInfo("Europe/Bucharest"))
     today = local.strftime("%Y-%m-%d")
-    if local.hour >= DAILY_HOUR and state.get("daily") != today:
+    if local.hour >= DAILY_HOUR and state.get("daily") != today and not os.environ.get("NO_DAILY"):
         messages.append(health_text(state, all_shops, f"📊 Daily health check · {local:%d %b}"))
         state["daily"] = today
     commands = poll_commands(state)
