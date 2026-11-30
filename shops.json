@@ -411,6 +411,21 @@
       ],
       "enabled": false,
       "note": "shop was in maintenance and loads with JavaScript - paused"
+    },
+    {
+      "name": "Bookcity",
+      "type": "html",
+      "use_proxy": true,
+      "delay": 2,
+      "urls": [
+        "https://www.bookcity.ro/search/pokemon?product_list_order=new",
+        "https://www.bookcity.ro/search/riftbound?product_list_order=new"
+      ],
+      "unknown_is_in_stock": true,
+      "may_be_empty": [
+        "https://www.bookcity.ro/search/riftbound?product_list_order=new"
+      ],
+      "note": "Magento. Listing shows every product as available, so only NEW listings and price drops are tracked (newest first). Blocks cloud servers -> proxy."
     }
   ]
 }
