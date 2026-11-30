@@ -53,7 +53,7 @@ jobs:
             start=$(date +%s)
             python bot.py || true
             export REPORT=""
-            [ $i -lt 5 ] && sleep $(( 60 - ($(date +%s) - start) > 5 ? 60 - ($(date +%s) - start) : 5 ))
+            if [ $i -lt 5 ]; then sleep $(( 60 - ($(date +%s) - start) > 5 ? 60 - ($(date +%s) - start) : 5 )); fi
           done
 
       - uses: actions/cache/save@v4
