@@ -1,0 +1,39 @@
+name: Test shops from GitHub (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      shops:
+        description: "Comma-separated shop names to test"
+        default: "Bookcity,The Guild Hall,Carturesti"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Raw HTTP status from GitHub
+        run: |
+          for u in https://www.bookcity.ro/search/pokemon https://www.theguildhall.ro https://carturesti.ro/; do
+            echo "$(curl -s -o /dev/null -m 20 -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36' -w '%{http_code}' $u)  $u"
+          done
+      - name: Bot test (prints only, sends nothing)
+        env:
+          ONLY_SHOPS: ${{ inputs.shops }}
+          REPORT: "1"
+          DRY_RUN: "1"
+          STATE_FILE: /tmp/test_state.json
+        run: |
+          python - <<'PY'
+          import json, os
+          names = [n.strip() for n in os.environ["ONLY_SHOPS"].split(",")]
+          d = json.load(open("shops.json", encoding="utf-8"))
+          for s in d["shops"]:
+              if s["name"] in names:
+                  s["enabled"] = True; s.pop("use_proxy", None)
+          json.dump(d, open("shops.json", "w", encoding="utf-8"), ensure_ascii=False)
+          PY
+          python bot.py | grep -E "items|errors|Error" || true
