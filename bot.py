@@ -1088,7 +1088,7 @@ def main():
                    for shop, items, _, _ in results]
         on_sale = [(name, deals) for name, deals in on_sale if deals]
         messages.append(f"🏷 <b>Running promotions</b> in {len(on_sale)} shops. "
-                        f"Send /deals any time for this list." + (" (Krit + Noriel run on GitHub: their price drops still alert live, but are not listed here.)" if skip else "")
+                        f"Send /deals any time for this list." + (" (Krit, Noriel and Smyk run on GitHub: their price drops still alert live, but are not listed here.)" if skip else "")
                         if on_sale else "🏷 No promotions found right now.")
         messages.extend(deals_msg(name, deals) for name, deals in on_sale)
 
