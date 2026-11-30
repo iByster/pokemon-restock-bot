@@ -880,6 +880,12 @@ def check_drop(price, before, prev, rec, now, kind=None):
 def main():
     with open(SHOPS_FILE, encoding="utf-8") as f:
         shops = [s for s in json.load(f)["shops"] if s.get("enabled", True)]
+    only = [x.strip() for x in os.environ.get("ONLY_SHOPS", "").split(",") if x.strip()]
+    skip = [x.strip() for x in os.environ.get("SKIP_SHOPS", "").split(",") if x.strip()]
+    if only:
+        shops = [s for s in shops if s["name"] in only]
+    if skip:
+        shops = [s for s in shops if s["name"] not in skip]
     all_shops = list(shops)
     if not os.environ.get("PROXY_URL", "").strip():
         shops = [s for s in shops if not s.get("use_proxy")]  # no proxy saved yet

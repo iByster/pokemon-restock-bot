@@ -1,4 +1,4 @@
-name: Restock watch
+name: Restock watch (Krit + Noriel only)
 
 on:
   schedule:
@@ -37,14 +37,15 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: state
-          key: state-${{ github.run_id }}
-          restore-keys: state-
+          key: state-kn-${{ github.run_id }}
+          restore-keys: state-kn-
 
       - name: Check shops
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PROXY_URL: ${{ secrets.PROXY_URL }}
+          ONLY_SHOPS: "Krit,Noriel"
           REPORT: ${{ github.event_name == 'workflow_dispatch' && inputs.report && '1' || '' }}
         run: python bot.py
 
@@ -52,7 +53,7 @@ jobs:
         if: always()
         with:
           path: state
-          key: state-${{ github.run_id }}-${{ github.run_attempt }}
+          key: state-kn-${{ github.run_id }}-${{ github.run_attempt }}
 
       # GitHub pauses scheduled workflows after 60 days without commits.
       # This makes a tiny commit every ~50 days so the bot never stops.
