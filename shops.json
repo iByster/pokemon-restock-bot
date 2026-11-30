@@ -103,7 +103,8 @@
         "https://krit.ro/en/categorie/riftbound-league-of-legends-tcg?page=2"
       ],
       "delay": 1,
-      "note": "Krit lists only in-stock items, ~240 Pokemon over ~11 pages, and old items return to their old page when restocked, so every page is scanned."
+      "note": "Krit lists only in-stock items, ~240 Pokemon over ~11 pages, and old items return to their old page when restocked, so every page is scanned.",
+      "use_proxy": true
     },
     {
       "name": "Lex Shop",
@@ -126,7 +127,8 @@
       "kinds": {
         "-singles": "single"
       },
-      "delay": 3
+      "delay": 3,
+      "use_proxy": true
     },
     {
       "name": "Ram Cards",
@@ -350,7 +352,8 @@
       "urls": [
         "https://noriel.ro/jocuri-de-societate/f/b/pokemon"
       ],
-      "note": "search page broke on 29 Oct - uses the Pokemon brand page in board games instead"
+      "note": "search page broke on 29 Oct - uses the Pokemon brand page in board games instead",
+      "use_proxy": true
     },
     {
       "name": "Bebe Tei",
