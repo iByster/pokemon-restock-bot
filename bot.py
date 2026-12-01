@@ -919,6 +919,11 @@ def main():
     messages, report_lines = [], []
     usable_shops = set()
     now = time.time()
+    # per-shop interval: a shop with "every": N (seconds) is checked at most every N seconds
+    last_try = state.setdefault("last_try", {})
+    shops = [s for s in shops if now - last_try.get(s["name"], 0) >= s.get("every", 0) - 5]
+    for s in shops:
+        last_try[s["name"]] = now
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         results = list(pool.map(check_shop, shops))
