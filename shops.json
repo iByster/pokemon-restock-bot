@@ -338,17 +338,18 @@
       "name": "Regatul Jocurilor",
       "type": "html",
       "urls": [
-        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=pokemon&order=product.quantity.desc",
-        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=pokemon&order=product.quantity.desc&page=2",
+        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=pokemon+tcg&order=product.quantity.desc",
+        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=pokemon+tcg&order=product.quantity.desc&page=2",
+        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=pokemon+tcg&order=product.date_add.desc",
         "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=riftbound&order=product.quantity.desc",
-        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=pokemon&orderby=date_add&orderway=desc"
+        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=riftbound&order=product.date_add.desc"
       ],
       "filter_urls": "all",
-      "note": "Blocks cloud servers, so it uses the paid proxy. Pokemon: 2 pages sorted by stock (everything buyable) + the newest page (new pre-orders). Riftbound: only ~23 products, so both stock-sorted pages cover all of them, pre-orders included. A product that returns to the list is a restock.",
+      "note": "Blocks cloud servers -> proxy. Search \"pokemon tcg\" (plain \"pokemon\" pulled in non-TCG items). Sorted by stock quantity: page 1 (+2 for safety) = everything buyable -> restocks, price drops. Newest-first page = new listings and pre-orders (pre-orders have 0 stock, so the stock sort mixes them with sold-out items). Same for Riftbound.",
       "enabled": true,
       "use_proxy": true,
       "may_be_empty": [
-        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=pokemon&order=product.quantity.desc&page=2"
+        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=pokemon+tcg&order=product.quantity.desc&page=2"
       ],
       "reappear_is_restock": true
     },
