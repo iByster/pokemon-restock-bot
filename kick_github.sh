@@ -10,4 +10,4 @@ echo "$(date -u +%FT%TZ) github kick -> $code"; [ "$code" = 204 ] || head -c 300
 # Latest Krit + Noriel results for /status: the GitHub watcher saves them to branch kn-state
 curl -sf -m 20 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.raw' \
   'https://api.github.com/repos/iByster/pokemon-restock-bot/contents/state.json?ref=kn-state' \
-  -o state/kn_state.json.tmp && mv state/kn_state.json.tmp state/kn_state.json && echo "kn-state updated"
+  -o state/kn_state.json.tmp && mv state/kn_state.json.tmp state/kn_state.json && echo "kn-state updated" || echo "kn-state not available yet"
