@@ -10,18 +10,43 @@ on:
         type: boolean
         default: true
 
-concurrency:
-  group: restock-watch
-  cancel-in-progress: false
-
 permissions:
   contents: write
   actions: read   # watchdog: see when the Oracle server last started a run
 
 jobs:
+  # Watchdog: GitHub's own 5-min timer still fires now and then. If the Oracle server
+  # hasn't started a run for 20+ min, the server is probably down. Own job, so it never
+  # waits behind the long-running watch job.
+  watchdog:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Watchdog (is the Oracle server alive?)
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          last=$(gh api "repos/${{ github.repository }}/actions/workflows/watch.yml/runs?event=workflow_dispatch&per_page=1" --jq '.workflow_runs[0].created_at' || true)
+          [ -z "$last" ] && exit 0
+          age=$(( ( $(date +%s) - $(date -d "$last" +%s) ) / 60 ))
+          echo "Oracle server last started a run $age min ago"
+          if [ $age -ge 20 ] && [ $((10#$(date +%M))) -lt 10 ]; then
+            curl -s -m 15 -o /dev/null "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" \
+              --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+              --data-urlencode "text= The Oracle server looks DOWN: it hasn't started GitHub for $age min, so 20 shops are not being checked. Open the Oracle console and check the restock-bot server."
+          fi
+
+
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 355            # GitHub's limit is 6 h; the loop below stops at ~5 h 45
+    concurrency:                    # one watcher at a time; the next waits and takes over
+      group: restock-watch
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,25 +66,15 @@ jobs:
           key: state-kn-${{ github.run_id }}
           restore-keys: state-kn-
 
-      # Watchdog: GitHub's own 5-min timer still fires now and then. If the Oracle server
-      # hasn't started a run for 20+ min, the server (20 shops) is probably down.
-      # Warns at most about once an hour (only in the first 10 minutes of each hour).
-      - name: Watchdog (is the Oracle server alive?)
-        if: github.event_name == 'schedule'
+      # The previous watcher saves its newest state to branch kn-state every ~5 min: use that
+      - name: Newest state
         env:
           GH_TOKEN: ${{ github.token }}
-          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          last=$(gh api "repos/${{ github.repository }}/actions/workflows/watch.yml/runs?event=workflow_dispatch&per_page=1" --jq '.workflow_runs[0].created_at' || true)
-          [ -z "$last" ] && exit 0
-          age=$(( ( $(date +%s) - $(date -d "$last" +%s) ) / 60 ))
-          echo "Oracle server last started a run $age min ago"
-          if [ $age -ge 20 ] && [ $((10#$(date +%M))) -lt 10 ]; then
-            curl -s -m 15 -o /dev/null "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" \
-              --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
-              --data-urlencode "text= The Oracle server looks DOWN: it hasn't started GitHub for $age min, so 20 shops are not being checked. Open the Oracle console and check the restock-bot server."
-          fi
+          mkdir -p state
+          curl -sf -m 20 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            "https://api.github.com/repos/${{ github.repository }}/contents/state.json?ref=kn-state" -o /tmp/s.json \
+            && mv /tmp/s.json state/state.json && echo "state from kn-state" || echo "using cached state"
 
       - name: Check shops
         env:
@@ -70,14 +85,28 @@ jobs:
           NO_COMMANDS: "1"   # the Oracle server answers /status for all shops
           NO_DAILY: "1"      # and sends the one daily health check
           REPORT: ${{ github.event_name == 'workflow_dispatch' && inputs.report && '1' || '' }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_MINUTES: "345"
         run: |
-          # GitHub starts at most every 5 min, so each run checks 5 times, ~1 min apart
-          for i in 1 2 3 4 5; do
-            start=$(date +%s)
+          # One long run: a check every minute for ~5 h 45, then the next run takes over
+          # (~1 min gap 4 times a day, instead of a machine start-up gap every 5 minutes).
+          publish() {   # live copy of the state for /status on the server + the next run
+            rm -rf /tmp/pub && mkdir -p /tmp/pub && cp state/state.json /tmp/pub/ && cd /tmp/pub &&
+            git init -q -b kn-state && git config user.name restock-bot &&
+            git config user.email restock-bot@users.noreply.github.com &&
+            git add state.json && git commit -qm "Krit + Noriel state" &&
+            git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" kn-state
+            cd "$GITHUB_WORKSPACE"
+          }
+          end=$(( $(date +%s) + RUN_MINUTES * 60 )); i=0
+          while [ $(date +%s) -lt $end ]; do
+            start=$(date +%s); i=$((i + 1))
             python bot.py || true
             export REPORT=""
-            if [ $i -lt 5 ]; then sleep $(( 60 - ($(date +%s) - start) > 5 ? 60 - ($(date +%s) - start) : 5 )); fi
+            [ $((i % 5)) -eq 1 ] && { publish || true; }
+            w=$(( 60 - ($(date +%s) - start) )); [ $w -gt 1 ] && sleep $w
           done
+          publish || true
 
       # The Oracle server downloads this to show Krit + Noriel in /status
       - uses: actions/upload-artifact@v4
