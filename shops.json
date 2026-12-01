@@ -35,7 +35,9 @@
         "joc-de-carti-pokemon-tcg-romania",
         "cartonase-riftbound"
       ],
-      "scan_all": true
+      "scan_all": true,
+      "max_pages": 4,
+      "note": "Whole store is ~733 products: read all of products.json (4 pages max) so no Pokémon item is missed."
     },
     {
       "name": "Red Goblin",
@@ -43,11 +45,13 @@
       "base": "https://redgoblin.ro",
       "collections": [
         "pokemon",
-        "other-card-games"
+        "other-card-games",
+        "collectible-card-games-precomenzi"
       ],
       "scan_all": true,
       "filter_collections": [
-        "other-card-games"
+        "other-card-games",
+        "collectible-card-games-precomenzi"
       ],
       "max_pages": 5
     },
@@ -76,34 +80,22 @@
       "name": "Krit",
       "type": "html",
       "urls": [
-        "https://krit.ro/en/categorie/pokemon",
-        "https://krit.ro/en/categorie/pokemon?page=2",
-        "https://krit.ro/en/categorie/pokemon?page=3",
-        "https://krit.ro/en/categorie/pokemon?page=4",
-        "https://krit.ro/en/categorie/pokemon?page=5",
-        "https://krit.ro/en/categorie/pokemon?page=6",
-        "https://krit.ro/en/categorie/pokemon?page=7",
-        "https://krit.ro/en/categorie/pokemon?page=8",
-        "https://krit.ro/en/categorie/pokemon?page=9",
-        "https://krit.ro/en/categorie/pokemon?page=10",
-        "https://krit.ro/en/categorie/pokemon?page=11",
-        "https://krit.ro/en/categorie/pokemon?page=12",
-        "https://krit.ro/en/categorie/pokemon?page=13",
-        "https://krit.ro/en/categorie/pokemon?page=14",
-        "https://krit.ro/en/categorie/riftbound-league-of-legends-tcg",
-        "https://krit.ro/en/categorie/riftbound-league-of-legends-tcg?page=2"
+        "https://krit.ro/en/categorie/pokemon?page=1&sort=new",
+        "https://krit.ro/en/categorie/pokemon?page=1&sort=stocked&filters=filterAvailability_In%20Stoc",
+        "https://krit.ro/en/categorie/riftbound-league-of-legends-tcg?page=1&sort=new",
+        "https://krit.ro/en/categorie/riftbound-league-of-legends-tcg?page=1&sort=stocked&filters=filterAvailability_In%20Stoc"
       ],
       "reappear_is_restock": true,
       "may_be_empty": [
-        "https://krit.ro/en/categorie/pokemon?page=10",
-        "https://krit.ro/en/categorie/pokemon?page=11",
-        "https://krit.ro/en/categorie/pokemon?page=12",
-        "https://krit.ro/en/categorie/pokemon?page=13",
-        "https://krit.ro/en/categorie/pokemon?page=14",
-        "https://krit.ro/en/categorie/riftbound-league-of-legends-tcg?page=2"
+        "https://krit.ro/en/categorie/riftbound-league-of-legends-tcg?page=1&sort=stocked&filters=filterAvailability_In%20Stoc"
       ],
       "delay": 1,
-      "note": "Krit lists only in-stock items, ~240 Pokemon over ~11 pages, and old items return to their old page when restocked, so every page is scanned."
+      "note": "Per game: newest page 1 (new listings, pre-orders) + the \"In Stoc\" list sorted by recently stocked, read to the last page (restocks land on page 1; reading all pages avoids fake restocks when items shift pages).",
+      "paged_urls": [
+        "https://krit.ro/en/categorie/pokemon?page={n}&sort=stocked&filters=filterAvailability_In%20Stoc",
+        "https://krit.ro/en/categorie/riftbound-league-of-legends-tcg?page={n}&sort=stocked&filters=filterAvailability_In%20Stoc"
+      ],
+      "paged_from": 2
     },
     {
       "name": "Lex Shop",
@@ -114,9 +106,13 @@
       "urls": [
         "https://www.lexshop.ro/pokemon-tcg?o=news",
         "https://www.lexshop.ro/pokemon-tcg/s-instock?o=news",
-        "https://www.lexshop.ro/riftbound-league-of-legends-tcg?o=news"
+        "https://www.lexshop.ro/riftbound-league-of-legends-tcg?o=news",
+        "https://www.lexshop.ro/riftbound-league-of-legends-tcg/s-instock?o=news"
       ],
-      "note": "Sealed. Newest-first page 1 (new listings, pre-orders) + in-stock list (restocks, price drops) + Riftbound. Cheap on proxy: 3 pages a round instead of the whole catalogue."
+      "note": "Proxy. Per game: newest page (new listings, pre-orders, possible drops: the only reason for the unfiltered page) + in-stock list newest first (restocks, price drops).",
+      "may_be_empty": [
+        "https://www.lexshop.ro/riftbound-league-of-legends-tcg/s-instock?o=news"
+      ]
     },
     {
       "name": "Lex Shop singles",
@@ -142,16 +138,13 @@
       "type": "html",
       "urls": [
         "https://www.ramcards.ro/pokemon-tcg?o=news",
+        "https://www.ramcards.ro/pokemon-tcg/s-instock?o=news",
         "https://www.ramcards.ro/riftbound-tcg?o=news",
+        "https://www.ramcards.ro/riftbound-tcg/s-instock?o=news",
         "https://www.ramcards.ro/raw-cards?o=news",
         "https://www.ramcards.ro/graded-cards?o=news"
       ],
-      "paged_urls": [
-        "https://www.ramcards.ro/pokemon-tcg?o=news&p={n}",
-        "https://www.ramcards.ro/riftbound-tcg?o=news&p={n}"
-      ],
-      "paged_from": 1,
-      "note": "Pages count from 0 here: the second page is p=1. For raw and graded cards only the newest page is read; those lists hold other games too, so they're filtered.",
+      "note": "Per game: newest page 1 (new, pre-orders, possible drops) + /s-instock newest (restocks; 43 Pokémon in stock fit on 1 page). Raw and graded: first page newest only.",
       "filter_urls": [
         "https://www.ramcards.ro/raw-cards?o=news",
         "https://www.ramcards.ro/graded-cards?o=news"
@@ -160,24 +153,30 @@
         "raw-cards": "single",
         "graded-cards": "graded"
       },
-      "delay": 3
+      "delay": 3,
+      "may_be_empty": [
+        "https://www.ramcards.ro/riftbound-tcg/s-instock?o=news"
+      ]
     },
     {
       "name": "CardX TCG",
       "type": "html",
       "urls": [
         "https://www.cardxtcg.ro/produse?c=pokemon&o=news",
+        "https://www.cardxtcg.ro/produse?c=pokemon&filters=eyJzdG9jayI6Imluc3RvY2sifQ&o=news",
         "https://www.cardxtcg.ro/produse-1?o=news",
-        "https://www.cardxtcg.ro/league-of-legends-riftbound?o=news"
+        "https://www.cardxtcg.ro/produse-1/s-instock?o=news",
+        "https://www.cardxtcg.ro/league-of-legends-riftbound?o=news",
+        "https://www.cardxtcg.ro/league-of-legends-riftbound/s-instock?o=news"
       ],
-      "paged_urls": [
-        "https://www.cardxtcg.ro/produse?c=pokemon&o=news&p={n}",
-        "https://www.cardxtcg.ro/league-of-legends-riftbound?o=news&p={n}"
-      ],
-      "paged_from": 1,
-      "note": "Pages count from 0 here: the second page is p=1. The search (?c=pokemon) misses products whose title lacks the word Pokemon (e.g. 'Mega Forces Tin 26Q3'), so the English Pokemon category's newest page is read too.",
+      "note": "Newest page 1 per list (new, pre-orders, possible drops) + in-stock filter (filters=base64 {\"stock\":\"instock\"} or /s-instock).",
       "delay": 3,
-      "exclude": "one[ -]?piece|dragon ?ball|digimon|yu-?gi-?oh|lorcana|magic|\\bmtg\\b|flesh and blood|star wars|union arena|formula ?1|naruto|weiss|gundam|disney"
+      "exclude": "one[ -]?piece|dragon ?ball|digimon|yu-?gi-?oh|lorcana|magic|\\bmtg\\b|flesh and blood|star wars|union arena|formula ?1|naruto|weiss|gundam|disney",
+      "may_be_empty": [
+        "https://www.cardxtcg.ro/produse?c=pokemon&filters=eyJzdG9jayI6Imluc3RvY2sifQ&o=news",
+        "https://www.cardxtcg.ro/produse-1/s-instock?o=news",
+        "https://www.cardxtcg.ro/league-of-legends-riftbound/s-instock?o=news"
+      ]
     },
     {
       "name": "The Guild Hall",
@@ -215,11 +214,12 @@
       "name": "Secret Cards",
       "type": "inertia",
       "urls": [
-        "https://secretcards.ro/categories/sealed-products"
+        "https://secretcards.ro/categories/sealed-products?in_stock=1&sort=newest",
+        "https://secretcards.ro/categories/graded-cards?in_stock=1&sort=newest"
       ],
       "exclude": "lorcana|disney|one piece|yu-?gi-?oh|magic the gathering|\\bmtg\\b",
       "base": "https://secretcards.ro",
-      "note": "Goes through the paid Romanian proxy for lei prices, so it stays small: sealed every run, and once an hour the newest in-stock singles, graded cards and accessories.",
+      "note": "Proxy (JSON, light). Sealed in stock newest (all pages) + graded in stock newest (all pages) every round; first page only: sealed newest (pre-orders, possible drops) and raw singles in stock newest. Accessories hourly.",
       "use_proxy": true,
       "currency": "RON",
       "kinds": {
@@ -229,9 +229,14 @@
         "pokemon-tcg": "single"
       },
       "hourly_urls": [
-        "https://secretcards.ro/categories/pokemon-tcg?in_stock=1",
-        "https://secretcards.ro/categories/graded-cards?in_stock=1",
         "https://secretcards.ro/categories/accessories?in_stock=1"
+      ],
+      "first_page_urls": [
+        "https://secretcards.ro/categories/sealed-products?sort=newest",
+        "https://secretcards.ro/categories/pokemon-tcg?in_stock=1&sort=newest"
+      ],
+      "may_be_empty": [
+        "https://secretcards.ro/categories/graded-cards?in_stock=1&sort=newest"
       ]
     },
     {
@@ -353,7 +358,7 @@
       "name": "Noriel",
       "type": "html",
       "urls": [
-        "https://noriel.ro/jocuri-de-societate/f/b/pokemon"
+        "https://noriel.ro/jocuri-de-societate/f/b/pokemon?product_list_order=created_at"
       ],
       "note": "search page broke on 29 Oct - uses the Pokemon brand page in board games instead"
     },
@@ -380,8 +385,7 @@
       "name": "Smyk",
       "type": "html",
       "urls": [
-        "https://www.smyk.ro/search?q=pokemon",
-        "https://www.smyk.ro/search?q=riftbound"
+        "https://www.smyk.com/ro/ro/search?q=pokemon%20tcg"
       ],
       "filter_urls": "all",
       "note": "untested - check the first report",

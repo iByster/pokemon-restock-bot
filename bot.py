@@ -634,11 +634,16 @@ def read_inertia(session, shop):
                 break
             last, page = result, page + 1
         PAGE_STATS[(shop["name"], src)] = len(items) - before if len(items) > before or not errors else -1
+    for src in shop.get("first_page_urls", []):      # long lists where only the newest matter
+        before = len(items)
+        pause(shop)
+        ok = read_page(src, 1) is not None
+        PAGE_STATS[(shop["name"], src)] = len(items) - before if ok else -1
     if datetime.now().minute < 5:
         for src in shop.get("hourly_urls", []):
             pause(shop)
             read_page(src, 1)
-    return items, errors, len(shop["urls"])
+    return items, errors, len(shop["urls"]) + len(shop.get("first_page_urls", []))
 
 
 READERS = {"shopify": read_shopify, "woo": read_woo, "html": read_html, "inertia": read_inertia}
@@ -738,7 +743,8 @@ def fmt_price(it):
 
 def item_msg(kind, shop, it):
     label = {"new": "🆕 NEW", "restock": "🔁 BACK IN STOCK",
-             "instock": "📦 NOW IN STOCK (was pre-order)"}[kind]
+             "instock": "📦 NOW IN STOCK (was pre-order)",
+             "possible": "👀 POSSIBLE DROP (just listed, not buyable yet)"}[kind]
     pre = " (pre-order)" if it.get("preorder") else ""
     return (f"<b>{label}{pre}</b> · {html.escape(shop)}\n"
             f"{KIND_LABEL.get(it.get('kind'), '')}\n"
@@ -1041,6 +1047,8 @@ def main():
                 first_look = it.get("src") and it["src"] not in pages_seen
                 if it["available"] is not False and not first_look:
                     alerts.append(("new", it))
+                elif not first_look and it.get("kind") != "single":
+                    alerts.append(("possible", it))   # listed but sold out / coming soon: a drop may follow
             elif prev.get("a") is False and it["available"] is True:
                 if now - prev.get("rs_t", 0) >= RESTOCK_REPEAT_HOURS * 3600:
                     alerts.append(("restock", it))

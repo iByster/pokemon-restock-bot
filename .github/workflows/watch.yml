@@ -1,4 +1,4 @@
-name: Restock watch (Krit, Noriel, Smyk)
+name: Restock watch (Krit, Noriel)
 
 on:
   schedule:
@@ -66,7 +66,7 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PROXY_URL: ${{ secrets.PROXY_URL }}
-          ONLY_SHOPS: "Krit,Noriel,Smyk"
+          ONLY_SHOPS: "Krit,Noriel"
           NO_COMMANDS: "1"   # the Oracle server answers /status for all shops
           NO_DAILY: "1"      # and sends the one daily health check
           REPORT: ${{ github.event_name == 'workflow_dispatch' && inputs.report && '1' || '' }}
