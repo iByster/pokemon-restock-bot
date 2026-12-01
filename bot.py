@@ -521,6 +521,7 @@ def read_html_page(session, shop, url, track=True, template=None):
 
 def read_html(session, shop, urls=None):
     items, errors, listed = {}, [], set()
+    instock, instock_read = set(), 0     # "instock_urls": the shop's own in-stock list decides stock
     is_fallback = urls is not None
     urls = urls or shop["urls"]
     if not is_fallback and shop.get("rotate_urls"):
@@ -544,6 +545,9 @@ def read_html(session, shop, urls=None):
         PAGE_STATS[(shop["name"], url)] = len(res["found"])
         items.update(res["found"])
         listed |= res["everything"]
+        if url in (shop.get("instock_urls") or []):
+            instock |= set(res["found"])
+            instock_read += 1
     # Listings that span several pages: keep going until a page brings nothing new.
     for template in [] if is_fallback else shop.get("paged_urls", []):
         first = int(shop.get("paged_from", 2))
@@ -563,6 +567,9 @@ def read_html(session, shop, urls=None):
                 break
             listed |= res["everything"]
             items.update({k: v for k, v in res["found"].items() if k not in items})
+    if not is_fallback and shop.get("instock_urls") and instock_read == len(shop["instock_urls"]):
+        for k, v in items.items():       # e.g. Bebe Tei: its cards don't say clearly what's buyable
+            v["available"] = k in instock
     return items, errors, len(urls)
 
 

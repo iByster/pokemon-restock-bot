@@ -366,9 +366,17 @@
       "name": "Bebe Tei",
       "type": "html",
       "urls": [
-        "https://comenzi.bebetei.ro/brand/pokemon"
+        "https://comenzi.bebetei.ro/brand/pokemon",
+        "https://comenzi.bebetei.ro/brand/pokemon/filtre/stoc,in-stoc"
       ],
-      "link_regex": "-p\\d+/?$"
+      "link_regex": "-p\\d+/?$",
+      "instock_urls": [
+        "https://comenzi.bebetei.ro/brand/pokemon/filtre/stoc,in-stoc"
+      ],
+      "may_be_empty": [
+        "https://comenzi.bebetei.ro/brand/pokemon/filtre/stoc,in-stoc"
+      ],
+      "note": "Brand page = all ~42 Pokémon products (new listings, possible drops). The shop's \"In stoc\" filter page decides what is buyable (sold-out cards show no price and \"Indisponibil\"; the bot can't read every card's price, so that list is used instead)."
     },
     {
       "name": "Carturesti",
