@@ -453,11 +453,39 @@ def html_products(soup, page_url, link_regex=None):
                     "available": av, "preorder": pre, "card": text[:200]}
     return out
 
+PRESTA_KEYS = {}
+PRESTA_KEY_RE = re.compile(r'"secure_key"\s*:\s*"([a-f0-9]{16,})"')
+
+
+def fetch_listing(session, shop, url):
+    """A list page. URLs with {KEY} are a PrestaShop filter request (Regatul's "In stoc"
+    filter): it needs the shop's public filter key, which every page of the shop carries,
+    so the bot takes it from a plain page of the same shop read earlier in the round."""
+    if "{KEY}" not in url:
+        page = get(session, url)
+        m = PRESTA_KEY_RE.search(page)
+        if m:
+            PRESTA_KEYS[shop["name"]] = m.group(1)
+        return page
+    key = PRESTA_KEYS.get(shop["name"])
+    if not key:
+        raise ValueError("filter key not found (a plain page of this shop must be read first)")
+    parts, n = [], 1
+    while n <= 5:
+        data = get(session, url.replace("{KEY}", key) + (f"&p={n}" if n > 1 else ""), as_json=True)
+        parts.append(data.get("rendered_products") or "")
+        pg = data.get("pagination") or {}
+        if int(pg.get("items_shown_to") or 0) >= int(pg.get("total_items") or 0):
+            break
+        n += 1
+        pause(shop)
+    return "<html><body>" + "".join(parts) + "</body></html>"
+
 
 def read_html_page(session, shop, url, track=True, template=None):
     """Products on one page, or None if it couldn't be read. Raises nothing."""
     try:
-        page = get(session, url)
+        page = fetch_listing(session, shop, url)
     except Exception as e:  # noqa: BLE001
         code = e.response.status_code if isinstance(e, requests.HTTPError) and e.response is not None else 0
         return {"gone": code == 404, "slow_down": code in (403, 429, 503), "error": f"{url}: {e}"}

@@ -338,19 +338,15 @@
       "name": "Regatul Jocurilor",
       "type": "html",
       "urls": [
-        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=pokemon+tcg&order=product.quantity.desc",
-        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=pokemon+tcg&order=product.quantity.desc&page=2",
         "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=pokemon+tcg&order=product.date_add.desc",
-        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=riftbound&order=product.quantity.desc",
-        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=riftbound&order=product.date_add.desc"
+        "https://regatuljocurilor.ro/ro/module/prestaprofilter/search?controller_name=search&s=pokemon+tcg&quantity%5B%5D=1&order=product.date_add.desc&xhr=1&secure_key={KEY}&id_template=1",
+        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=riftbound&order=product.date_add.desc",
+        "https://regatuljocurilor.ro/ro/module/prestaprofilter/search?controller_name=search&s=riftbound&quantity%5B%5D=1&order=product.date_add.desc&xhr=1&secure_key={KEY}&id_template=1"
       ],
       "filter_urls": "all",
-      "note": "Blocks cloud servers -> proxy. Search \"pokemon tcg\" (plain \"pokemon\" pulled in non-TCG items). Sorted by stock quantity: page 1 (+2 for safety) = everything buyable -> restocks, price drops. Newest-first page = new listings and pre-orders (pre-orders have 0 stock, so the stock sort mixes them with sold-out items). Same for Riftbound.",
+      "note": "Blocks cloud servers -> proxy. Search \"pokemon tcg\" (plain \"pokemon\" pulled in non-TCG items). Per game: newest-first search page (new listings, pre-orders; also gives the filter key) + the shop's own \"In stoc\" filter, newest first (module/prestaprofilter, {KEY} filled in by the bot) = every buyable item -> restocks, price drops. The plain ?quantity[]=1 link is ignored by the shop, only the filter request works.",
       "enabled": true,
       "use_proxy": true,
-      "may_be_empty": [
-        "https://regatuljocurilor.ro/ro/cautare?controller=search&search_query=pokemon+tcg&order=product.quantity.desc&page=2"
-      ],
       "reappear_is_restock": true
     },
     {
