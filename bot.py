@@ -522,9 +522,24 @@ def read_html_page(session, shop, url, track=True, template=None):
 def read_html(session, shop, urls=None):
     items, errors, listed = {}, [], set()
     instock, instock_read = set(), 0     # "instock_urls": the shop's own in-stock list decides stock
+    preorder, preorder_read = set(), 0   # "preorder_urls": the shop's own pre-order list (PokeMANIA,
+                                         # TCGMania: the PRE-ORDER badge is part of the product photo)
     is_fallback = urls is not None
     urls = urls or shop["urls"]
-    if not is_fallback and shop.get("rotate_urls"):
+    pre_urls = shop.get("preorder_urls") or []
+    pre_cache_file = os.path.join(os.path.dirname(STATE_FILE), "preorders.json")
+    pre_fresh = False
+    if pre_urls and not is_fallback:      # the pre-order list is re-read every "preorder_every" s
+        try:
+            rec = json.load(open(pre_cache_file)).get(shop["name"]) or {}
+        except (OSError, ValueError):
+            rec = {}
+        if rec and time.time() - rec.get("t", 0) < shop.get("preorder_every", 0):
+            pre_fresh = True
+            urls = [u for u in urls if u not in pre_urls]
+            preorder, preorder_read = set(rec.get("keys", [])), len(pre_urls)
+    if not is_fallback and shop.get("rotate_urls") and not (pre_urls and not pre_fresh):
+        # (a round that reads the pre-order list skips the rotation: same number of pages)
         # small shops rate-limit: read the main pages every run, and the rest a few at a time
         spare, size = shop["rotate_urls"], int(shop.get("rotate_per_run", 4))
         start = int(time.time() // 300) * size % len(spare)
@@ -548,6 +563,9 @@ def read_html(session, shop, urls=None):
         if url in (shop.get("instock_urls") or []):
             instock |= set(res["found"])
             instock_read += 1
+        if url in (shop.get("preorder_urls") or []):
+            preorder |= set(res["found"])
+            preorder_read += 1
     # Listings that span several pages: keep going until a page brings nothing new.
     for template in [] if is_fallback else shop.get("paged_urls", []):
         first = int(shop.get("paged_from", 2))
@@ -570,6 +588,19 @@ def read_html(session, shop, urls=None):
     if not is_fallback and shop.get("instock_urls") and instock_read == len(shop["instock_urls"]):
         for k, v in items.items():       # e.g. Bebe Tei: its cards don't say clearly what's buyable
             v["available"] = k in instock
+    if not is_fallback and pre_urls and preorder_read == len(pre_urls):
+        for k, v in items.items():
+            v["preorder"] = k in preorder
+        if not pre_fresh:
+            try:
+                saved = json.load(open(pre_cache_file))
+            except (OSError, ValueError):
+                saved = {}
+            saved[shop["name"]] = {"t": time.time(), "keys": sorted(preorder)}
+            tmp = pre_cache_file + ".tmp"
+            with open(tmp, "w") as fh:
+                json.dump(saved, fh)
+            os.replace(tmp, pre_cache_file)
     return items, errors, len(urls)
 
 
@@ -755,6 +786,8 @@ def item_msg(kind, shop, it):
              "instock": "📦 NOW IN STOCK (was pre-order)",
              "possible": "👀 POSSIBLE DROP (just listed, not buyable yet)"}[kind]
     pre = " (pre-order)" if it.get("preorder") else ""
+    if kind == "restock" and it.get("preorder"):
+        label, pre = "🔁 BACK AS PRE-ORDER", ""   # orderable again, but not shipping yet
     return (f"<b>{label}{pre}</b> · {html.escape(shop)}\n"
             f"{KIND_LABEL.get(it.get('kind'), '')}\n"
             f"{html.escape(it['title'])}{html.escape(fmt_price(it))}\n"

@@ -246,10 +246,14 @@
         "https://pokemania.ro/elite-trainer-boxes",
         "https://pokemania.ro/booster-display-boxes",
         "https://pokemania.ro/booster-blisters",
-        "https://pokemania.ro/pokemon?sort_by=newest"
+        "https://pokemania.ro/pokemon?sort_by=newest",
+        "https://pokemania.ro/precomenzi",
+        "https://pokemania.ro/precomenzi/p2"
       ],
       "delay": 6,
       "rotate_urls": [
+        "https://pokemania.ro/carti-pokemon-tcg?sort_by=newest",
+        "https://pokemania.ro/carti-raw-negradate",
         "https://pokemania.ro/binder-collections",
         "https://pokemania.ro/booster-packs",
         "https://pokemania.ro/battle-theme-decks",
@@ -273,10 +277,26 @@
         "https://pokemania.ro/tins",
         "https://pokemania.ro/ultra-premium-collections",
         "https://pokemania.ro/v-union-boxes",
-        "https://pokemania.ro/world-championship-decks"
+        "https://pokemania.ro/world-championship-decks",
+        "https://pokemania.ro/carti-psa-graded?sort_by=newest",
+        "https://pokemania.ro/carti-cgc-graded?sort_by=newest",
+        "https://pokemania.ro/carti-graad-graded?sort_by=newest",
+        "https://pokemania.ro/carti-gg-graded?sort_by=newest",
+        "https://pokemania.ro/carti-beckett-bgs-graded?sort_by=newest",
+        "https://pokemania.ro/bgs-graded?sort_by=newest",
+        "https://pokemania.ro/collect-aura-graded-pokemon-tcg-cards?sort_by=newest",
+        "https://pokemania.ro/sgc-graded-pokemon-tcg-cards?sort_by=newest"
       ],
       "rotate_per_run": 3,
-      "note": "Same platform as TCGMania, and it refuses too many requests: 4 main pages every run, the other 24 categories 3 at a time, so about every 40 minutes."
+      "note": "Same platform as TCGMania, and it refuses too many requests: 4 main pages every run, the other 24 categories 3 at a time, so about every 40 minutes. | 1 Dec: + singles newest page (carti-pokemon-tcg = all raw + graded), raw page (25, all), graded company pages in the rotation; /precomenzi (2 pages) marks pre-orders, because the PRE-ORDER badge is only in the product photo.",
+      "preorder_urls": [
+        "https://pokemania.ro/precomenzi",
+        "https://pokemania.ro/precomenzi/p2"
+      ],
+      "may_be_empty": [
+        "https://pokemania.ro/precomenzi/p2"
+      ],
+      "preorder_every": 600
     },
     {
       "name": "TCGMania",
@@ -286,7 +306,10 @@
         "https://tcgmania.ro/riftbound?sort_by=newest",
         "https://tcgmania.ro/elite-trainer-boxes",
         "https://tcgmania.ro/booster-display-boxes",
-        "https://tcgmania.ro/riftbound-tcg-sets"
+        "https://tcgmania.ro/riftbound-tcg-sets",
+        "https://tcgmania.ro/precomenzi",
+        "https://tcgmania.ro/precomenzi/p2",
+        "https://tcgmania.ro/precomenzi/p3"
       ],
       "rotate_urls": [
         "https://tcgmania.ro/binder-collections",
@@ -319,7 +342,17 @@
       ],
       "rotate_per_run": 3,
       "delay": 6,
-      "note": "Same platform as PokeMANIA, so the same careful pace: 5 main pages every run, the other 27 categories 3 at a time, so about every 45 minutes."
+      "note": "Same platform as PokeMANIA, so the same careful pace: 5 main pages every run, the other 27 categories 3 at a time, so about every 45 minutes. | 1 Dec: /precomenzi (3 pages) marks pre-orders, because the PRE-ORDER badge is only in the product photo.",
+      "preorder_urls": [
+        "https://tcgmania.ro/precomenzi",
+        "https://tcgmania.ro/precomenzi/p2",
+        "https://tcgmania.ro/precomenzi/p3"
+      ],
+      "may_be_empty": [
+        "https://tcgmania.ro/precomenzi/p2",
+        "https://tcgmania.ro/precomenzi/p3"
+      ],
+      "preorder_every": 600
     },
     {
       "name": "Fyft",
@@ -396,8 +429,9 @@
         "https://www.smyk.com/ro/ro/search?q=pokemon%20tcg"
       ],
       "filter_urls": "all",
-      "note": "untested - check the first report",
-      "may_be_empty": "all"
+      "note": "Paused 1 Dec (your call): blocked again from the server, few Pokémon products.",
+      "may_be_empty": "all",
+      "enabled": false
     },
     {
       "name": "Transylvania Games",
