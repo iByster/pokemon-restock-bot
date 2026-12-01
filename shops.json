@@ -419,14 +419,13 @@
       "use_proxy": true,
       "delay": 2,
       "urls": [
-        "https://www.bookcity.ro/search/pokemon?product_list_order=new",
-        "https://www.bookcity.ro/search/riftbound?product_list_order=new"
+        "https://www.bookcity.ro/search/pokemon?cat=506&product_list_order=new"
       ],
       "unknown_is_in_stock": true,
-      "may_be_empty": [
-        "https://www.bookcity.ro/search/riftbound?product_list_order=new"
-      ],
-      "note": "Magento. Listing shows every product as available, so only NEW listings and price drops are tracked (newest first). Blocks cloud servers -> proxy."
+      "note": "Magento. Pokemon search in Carti de joc (cat=506), newest first. List shows everything as available, so only NEW listings and price drops. No Riftbound search: Bookcity has none and an empty search shows unrelated books. Blocks cloud servers -> proxy.",
+      "filter_urls": [
+        "https://www.bookcity.ro/search/pokemon?cat=506&product_list_order=new"
+      ]
     }
   ]
 }
