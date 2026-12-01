@@ -64,7 +64,8 @@ KIND_LABEL = {"sealed": "📦 Sealed", "single": "🃏 Single", "graded": "💎 
               "accessory": "🧰 Accessory", "unsure": "❔ Not sure what this is"}
 PRICE = re.compile(r"\d[\d.,]*\s*(?:lei|ron|eur|€)(?![a-z])|(?<![a-z])(?:lei|ron|eur|€)\s*\d", re.I)
 OOS = re.compile(r"stoc epuizat|epuizat|indisponibil|out of stock|sold out|"
-                 r"nu (?:este|e)(?: momentan)? [iî]n stoc|vyprod[aá]no|stoc 0\b", re.I)
+                 r"nu (?:este|e)(?: momentan)? [iî]n stoc|vyprod[aá]no|stoc 0\b|"
+                 r"currently unavailable|notify me|anun[tț][aă]-m[aă]", re.I)
 PRE = re.compile(r"precomand|pre-?order|pre-comand", re.I)
 INSTOCK = re.compile(r"[iî]n stoc|adaug[aă] [iî]n co[sș]|add to cart|skladem|stoc limitat|"
                      r"ultimele buc", re.I)
@@ -503,8 +504,9 @@ def read_html_page(session, shop, url, track=True, template=None):
         if not found[k].get("price"):
             found[k]["price"], found[k]["cur"] = v["price"], v["cur"]
         found[k]["old"] = v["old"]
-        if found[k].get("available") is None:
-            found[k]["available"] = v["available"]
+        if found[k].get("available") is None or v["available"] is False:
+            found[k]["available"] = v["available"]   # the visible card wins over "sold out": some
+                                                     # shops' hidden data says InStock for everything (Krit)
     everything = set(found)
     fu = shop.get("filter_urls") or []
     if fu == "all" or url in fu or template in fu:
