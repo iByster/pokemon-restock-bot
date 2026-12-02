@@ -521,6 +521,7 @@ def read_html_page(session, shop, url, track=True, template=None):
 
 def read_html(session, shop, urls=None):
     items, errors, listed = {}, [], set()
+    stopped = False                      # the shop said "slow down": no more pages this round
     instock, instock_read = set(), 0     # "instock_urls": the shop's own in-stock list decides stock
     preorder, preorder_read = set(), 0   # "preorder_urls": the shop's own pre-order list (PokeMANIA,
                                          # TCGMania: the PRE-ORDER badge is part of the product photo)
@@ -555,7 +556,8 @@ def read_html(session, shop, urls=None):
             errors.append(res["error"])
             PAGE_STATS[(shop["name"], url)] = -1
             if res["slow_down"]:                      # the shop said stop: leave it alone until next run
-                return items, errors, len(urls)
+                stopped = True                        # (but still apply the stock / pre-order lists below)
+                break
             continue
         PAGE_STATS[(shop["name"], url)] = len(res["found"])
         items.update(res["found"])
@@ -567,9 +569,11 @@ def read_html(session, shop, urls=None):
             preorder |= set(res["found"])
             preorder_read += 1
     # Listings that span several pages: keep going until a page brings nothing new.
-    for template in [] if is_fallback else shop.get("paged_urls", []):
+    for template in [] if (is_fallback or stopped) else shop.get("paged_urls", []):
         first = int(shop.get("paged_from", 2))
         for n in range(first, first + MAX_EXTRA_PAGES):
+            if stopped:
+                break
             pause(shop)
             url = template.replace("{n}", str(n))
             res = read_html_page(session, shop, url, track=False, template=template)
@@ -577,7 +581,7 @@ def read_html(session, shop, urls=None):
                 if not res["gone"]:
                     errors.append(res["error"])
                 if res["slow_down"]:
-                    return items, errors, len(urls)
+                    stopped = True
                 break
             # stop when the page itself has nothing new, not when nothing passes the filter:
             # mixed lists have whole pages of other games between the Pokémon ones
