@@ -715,7 +715,57 @@ def read_inertia(session, shop):
     return items, errors, len(shop["urls"]) + len(shop.get("first_page_urls", []))
 
 
-READERS = {"shopify": read_shopify, "woo": read_woo, "html": read_html, "inertia": read_inertia}
+NEXT_CHUNK = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)')
+
+
+def next_products(html):
+    """Next.js shops (NOX Legacy): the category's product list sits in the page's data
+    chunks as "initial":{"products":[...]}, with real stock / pre-order flags."""
+    data = "".join(json.loads(m.group(1)) for m in NEXT_CHUNK.finditer(html))
+    i = data.find('"initial":{"products":[')
+    if i < 0:
+        raise ValueError("no product list in the page (site changed?)")
+    products, _ = json.JSONDecoder().raw_decode(data, i + len('"initial":{"products":'))
+    return products
+
+
+def read_next(session, shop):
+    """Each url is read once (the shop sends a category's whole first page, filters and
+    sorting are done in the browser, so the flags in the data are what counts)."""
+    base = shop["base"].rstrip("/")
+    items, errors = {}, []
+    urls = shop["urls"]
+    for n, src in enumerate(urls):
+        if n:
+            pause(shop)
+        try:
+            products = next_products(get(session, src))
+        except (requests.RequestException, ValueError, TypeError) as e:
+            errors.append(f"{src}: {e}")
+            PAGE_STATS[(shop["name"], src)] = -1
+            continue
+        for p in products:
+            if not isinstance(p, dict) or not p.get("handle"):
+                continue
+            link = f"{base}/shop/{p['handle']}"
+            old = p.get("originalPrice")
+            items[norm_url(link)] = {
+                "title": clean(p.get("title")),
+                "url": link,
+                "price": to_price(p.get("price")),
+                "old": to_price(old) if old else None,
+                "cur": None,
+                "available": bool(p.get("inStock")) or (bool(p.get("isPreorder")) and not p.get("preorderClosed")),
+                "preorder": bool(p.get("isPreorder")),
+                "src": src,
+                "hint": hint_for(shop, src),
+            }
+        PAGE_STATS[(shop["name"], src)] = len(products)
+    return items, errors, len(urls)
+
+
+READERS = {"shopify": read_shopify, "woo": read_woo, "html": read_html, "inertia": read_inertia,
+           "next": read_next}
 
 
 def check_shop(shop):

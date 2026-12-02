@@ -89,7 +89,7 @@
       "may_be_empty": [
         "https://krit.ro/en/categorie/riftbound-league-of-legends-tcg?page=1&sort=stocked&filters=filterAvailability_In%20Stoc"
       ],
-      "delay": 1,
+      "delay": 0.5,
       "note": "Per game: newest page 1 (new listings, pre-orders) + the \"In Stoc\" list sorted by recently stocked, read to the last page (restocks land on page 1; reading all pages avoids fake restocks when items shift pages).",
       "paged_urls": [
         "https://krit.ro/en/categorie/pokemon?page={n}&sort=stocked&filters=filterAvailability_In%20Stoc",
@@ -475,6 +475,25 @@
       "filter_urls": [
         "https://www.bookcity.ro/search/pokemon?cat=506&product_list_order=new"
       ]
+    },
+    {
+      "name": "NOX Legacy",
+      "type": "next",
+      "base": "https://noxlegacy.com/ro",
+      "urls": [
+        "https://noxlegacy.com/ro/c/pokemon",
+        "https://noxlegacy.com/ro/c/trading-card-games-riftbound",
+        "https://noxlegacy.com/ro/c/single-cards-pokemon",
+        "https://noxlegacy.com/ro/c/single-cards-riftbound"
+      ],
+      "kinds": {
+        "single-cards": "single"
+      },
+      "delay": 0.5,
+      "may_be_empty": [
+        "https://noxlegacy.com/ro/c/single-cards-riftbound"
+      ],
+      "note": "Next.js shop (Timisoara). Each category page carries every product with real inStock / isPreorder flags, so one page = newest + in stock (the ?sort / ?instock filters only work in the browser). Singles: first page only (96 newest). No proxy (Cloudflare lets the server in)."
     }
   ]
 }
