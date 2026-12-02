@@ -487,7 +487,8 @@
         "https://noxlegacy.com/ro/c/single-cards-riftbound"
       ],
       "kinds": {
-        "single-cards": "single"
+        "single-cards": "single",
+        "/c/pokemon": "sealed"
       },
       "delay": 0.5,
       "may_be_empty": [
