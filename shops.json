@@ -340,7 +340,7 @@
         "https://tcgmania.ro/expansiuni-pokemon-tcg",
         "https://tcgmania.ro/riftbound-tcg-cards"
       ],
-      "rotate_per_run": 3,
+      "rotate_per_run": 2,
       "delay": 6,
       "note": "Same platform as PokeMANIA, so the same careful pace: 5 main pages every run, the other 27 categories 3 at a time, so about every 45 minutes. | 1 Dec: /precomenzi (3 pages) marks pre-orders, because the PRE-ORDER badge is only in the product photo.",
       "preorder_urls": [

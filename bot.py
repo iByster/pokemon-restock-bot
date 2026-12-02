@@ -588,7 +588,19 @@ def read_html(session, shop, urls=None):
     if not is_fallback and shop.get("instock_urls") and instock_read == len(shop["instock_urls"]):
         for k, v in items.items():       # e.g. Bebe Tei: its cards don't say clearly what's buyable
             v["available"] = k in instock
-    if not is_fallback and pre_urls and preorder_read == len(pre_urls):
+    if not is_fallback and pre_urls and preorder_read < len(pre_urls):
+        # a pre-order page failed (e.g. "Too Many Requests"): use the last good list, never
+        # "nothing is a pre-order" (that fired fake NOW IN STOCK alerts for every pre-order)
+        try:
+            rec = json.load(open(pre_cache_file)).get(shop["name"]) or {}
+        except (OSError, ValueError):
+            rec = {}
+        if rec.get("keys"):
+            preorder, pre_fresh = set(rec["keys"]), True
+        else:
+            for v in items.values():
+                v["preorder"] = None          # unknown: keep what the bot knew before
+    if not is_fallback and pre_urls and (preorder_read == len(pre_urls) or pre_fresh):
         for k, v in items.items():
             v["preorder"] = k in preorder
         if not pre_fresh:
@@ -1048,14 +1060,18 @@ def main():
         usable_shops.add(name)
         n_now = len(items)
         base = st.get("base_n")
-        if base and st.get("init") and base >= 10 and n_now < base * 0.6 and not st.get("drop_warned"):
-            messages.append(f" <b>{html.escape(name)}</b> shows only {n_now} products (usually ~{round(base)}). "
-                            f"Its page may have changed, so alerts from it could be missed.")
-            st["drop_warned"] = True
-        elif st.get("drop_warned") and base and n_now >= base * 0.8:
-            messages.append(f" <b>{html.escape(name)}</b> is back to normal ({n_now} products).")
-            st["drop_warned"] = False
-        st["base_n"] = n_now if not base else base * 0.995 + n_now * 0.005  # slow-moving usual count
+        if complete:   # a round where a page failed to load naturally shows fewer products: ignore it
+            low = bool(base and base >= 10 and n_now < base * 0.6)
+            st["low_runs"] = st.get("low_runs", 0) + 1 if low else 0
+            if st["low_runs"] >= 3 and st.get("init") and not st.get("drop_warned"):
+                messages.append(f" <b>{html.escape(name)}</b> shows only {n_now} products (usually ~{round(base)}). "
+                                f"Its page may have changed, so alerts from it could be missed.")
+                st["drop_warned"] = True
+            elif st.get("drop_warned") and base and n_now >= base * 0.8:
+                messages.append(f" <b>{html.escape(name)}</b> is back to normal ({n_now} products).")
+                st["drop_warned"] = False
+            if not low or st["low_runs"] >= 3:
+                st["base_n"] = n_now if not base else base * 0.995 + n_now * 0.005  # slow-moving usual count
         st["last_n"] = len(items)
         st["last_av"] = sum(1 for i in items.values() if i["available"])
         st["last_pr"] = sum(1 for i in items.values() if i["price"])
@@ -1097,14 +1113,17 @@ def main():
             elif reappear and prev.get("m", 0) >= MISSES_FOR_GONE and it["available"] is not False:
                 if now - prev.get("rs_t", 0) >= RESTOCK_REPEAT_HOURS * 3600:
                     alerts.append(("restock", it))
-            elif prev.get("p") and not it.get("preorder") and it["available"] is True:
-                alerts.append(("instock", it))   # pre-order is now shipping / in stock
+            elif prev.get("p") and it.get("preorder") is False and it["available"] is True:
+                if now - prev.get("rs_t", 0) >= RESTOCK_REPEAT_HOURS * 3600:
+                    alerts.append(("instock", it))   # pre-order is now shipping / in stock
             rec = {"t": it["title"][:120], "a": it["available"], "m": 0,
-                   "p": bool(it.get("preorder")), "pr": (prev or {}).get("pr")}
+                   "p": bool(it.get("preorder")) if it.get("preorder") is not None
+                        else bool((prev or {}).get("p")),
+                   "pr": (prev or {}).get("pr")}
             for k in ("drop_p", "drop_t", "rs_t"):
                 if prev and k in prev:
                     rec[k] = prev[k]
-            if len(alerts) > n_before and alerts[-1][0] == "restock":
+            if len(alerts) > n_before and alerts[-1][0] in ("restock", "instock"):
                 rec["rs_t"] = now
             if it["price"]:
                 before = rec["pr"]
