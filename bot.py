@@ -601,14 +601,27 @@ def read_html(session, shop, urls=None):
             for v in items.values():
                 v["preorder"] = None          # unknown: keep what the bot knew before
     if not is_fallback and pre_urls and (preorder_read == len(pre_urls) or pre_fresh):
-        for k, v in items.items():
-            v["preorder"] = k in preorder
         if not pre_fresh:
+            # a product leaves the pre-order list only when it's missing from 2 reads in a row:
+            # one bad page load (e.g. an empty last page) must not fire NOW IN STOCK alerts
             try:
                 saved = json.load(open(pre_cache_file))
             except (OSError, ValueError):
                 saved = {}
-            saved[shop["name"]] = {"t": time.time(), "keys": sorted(preorder)}
+            old = saved.get(shop["name"]) or {}
+            if old.get("keys") and len(preorder) < 0.5 * len(old["keys"]):
+                preorder = set(old["keys"]) | preorder   # half the list vanished: a bad read, not news
+            missed = {k: n + 1 for k, n in (old.get("missed") or {}).items() if k not in preorder}
+            for k in old.get("keys", []):
+                if k not in preorder and k not in missed:
+                    missed[k] = 1
+            keep = {k for k, n in missed.items() if n < 2}
+            preorder = preorder | keep
+            saved[shop["name"]] = {"t": time.time(), "keys": sorted(preorder),
+                                   "missed": {k: missed[k] for k in keep}}
+        for k, v in items.items():
+            v["preorder"] = k in preorder
+        if not pre_fresh:
             tmp = pre_cache_file + ".tmp"
             with open(tmp, "w") as fh:
                 json.dump(saved, fh)
