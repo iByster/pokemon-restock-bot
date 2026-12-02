@@ -985,6 +985,14 @@ def check_drop(price, before, prev, rec, now, kind=None):
     return "alert"
 
 
+SLOW_DELAY = 5   # shops that need this many seconds (or more) between pages go to the slow lane
+
+
+def shop_lane(shop):
+    """ "lane": "fast" / "slow" in shops.json decides; otherwise a delay of SLOW_DELAY s or more = slow."""
+    return shop.get("lane") or ("slow" if (shop.get("delay") or 0) >= SLOW_DELAY else "fast")
+
+
 def main():
     with open(SHOPS_FILE, encoding="utf-8") as f:
         shops = [s for s in json.load(f)["shops"] if s.get("enabled", True)]
@@ -995,15 +1003,21 @@ def main():
     all_shops = list(shops)
     if skip:
         shops = [s for s in shops if s["name"] not in skip]
+    lane = os.environ.get("LANE", "").strip()
+    if lane:   # the server runs one loop per lane, so slow shops can't hold up the fast ones
+        shops = [s for s in shops if shop_lane(s) == lane]
+    not_here = [s["name"] for s in all_shops if s not in shops]   # checked by another loop
     if not os.environ.get("PROXY_URL", "").strip():
         shops = [s for s in shops if not s.get("use_proxy")]  # no proxy saved yet
     state = load_state()
-    ext_file = os.environ.get("EXTERNAL_STATE", "")
-    if skip and ext_file and os.path.exists(ext_file):
+    # results of the shops checked elsewhere (GitHub, the slow lane), so /status shows every shop
+    for ext_file in [x.strip() for x in os.environ.get("EXTERNAL_STATE", "").split(",") if x.strip()]:
+        if not not_here or not os.path.exists(ext_file):
+            continue
         try:
             with open(ext_file, encoding="utf-8") as f:
                 ext = json.load(f)
-            for n in skip:
+            for n in not_here:
                 if n in ext.get("shops", {}):
                     state.setdefault("shops", {})[n] = ext["shops"][n]
                 for k, v in ext.get("pages", {}).items():

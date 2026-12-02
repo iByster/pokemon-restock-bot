@@ -15,9 +15,9 @@ while true; do
   fi
   if [ $rc -ne 0 ]; then
     bad=$((bad+1))
-    [ $bad -eq 5 ] && tg " Restock bot is CRASHING on the Oracle server (5 rounds in a row, last exit code $rc). Alerts from 20 shops have stopped. Check: sudo journalctl -u restock.service -n 50"
+    [ $bad -eq 5 ] && tg " Restock bot (${LANE:-main} loop) is CRASHING on the Oracle server (5 rounds in a row, last exit code $rc). Alerts from 20 shops have stopped. Check: sudo journalctl -u ${UNIT:-restock.service} -n 50"
   else
-    [ $bad -ge 5 ] && tg " Restock bot on the Oracle server is running again."
+    [ $bad -ge 5 ] && tg " Restock bot (${LANE:-main} loop) on the Oracle server is running again."
     bad=0
   fi
   w=$(( ${FAST:-60} - ($(date +%s) - s) )); [ $w -gt 5 ] && sleep $w || sleep 5
