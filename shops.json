@@ -471,10 +471,11 @@
         "https://www.bookcity.ro/search/pokemon?cat=506&product_list_order=new"
       ],
       "unknown_is_in_stock": true,
-      "note": "Magento. Pokemon search in Carti de joc (cat=506), newest first. List shows everything as available, so only NEW listings and price drops. No Riftbound search: Bookcity has none and an empty search shows unrelated books. Blocks cloud servers -> proxy.",
+      "note": "Magento. Pokemon search in Carti de joc (cat=506), newest first. List shows everything as available, so only NEW listings and price drops. No Riftbound search: Bookcity has none and an empty search shows unrelated books. Blocks cloud servers -> proxy. The list calls everything buyable, so a NEW / BACK IN STOCK is only sent after the product page itself says in stock (confirm_on_page; a sold-out page is asked again every 30 min).",
       "filter_urls": [
         "https://www.bookcity.ro/search/pokemon?cat=506&product_list_order=new"
-      ]
+      ],
+      "confirm_on_page": ".product-info-main"
     },
     {
       "name": "NOX Legacy",

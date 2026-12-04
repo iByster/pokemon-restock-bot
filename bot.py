@@ -768,7 +768,7 @@ READERS = {"shopify": read_shopify, "woo": read_woo, "html": read_html, "inertia
            "next": read_next}
 
 
-def check_shop(shop):
+def shop_session(shop):
     session = make_session()
     if shop.get("use_proxy"):
         proxy = os.environ.get("PROXY_URL", "").strip().strip('"').strip("'")
@@ -777,6 +777,37 @@ def check_shop(shop):
         if "://" not in proxy:
             proxy = "http://" + proxy   # accept the plain login:pass@host:port format too
         session.proxies.update({"http": proxy, "https": proxy})
+    return session
+
+
+CONFIRM_EVERY = 30 * 60      # a product page that said "sold out" is asked again after this long
+
+
+def page_in_stock(shop, url):
+    """"confirm_on_page": shops whose list calls everything buyable (Bookcity): before a NEW /
+    BACK IN STOCK alert, the product's own page decides. True / False / None (couldn't tell)."""
+    try:
+        soup = BeautifulSoup(get(shop_session(shop), url), "html.parser")
+    except requests.RequestException as e:
+        print(f"    confirm {url}: {e}")
+        return None
+    for tag in soup(["script", "style", "noscript", "template"]):
+        tag.decompose()
+    sel = shop.get("confirm_on_page")
+    part = soup.select_one(sel) if isinstance(sel, str) else None
+    avail, _ = avail_from_text(clean((part or soup.body or soup).get_text(" ")))
+    return avail
+
+
+def same_product_sig(it):
+    """Two listings of one product (Lex Shop lists some tins twice, Ram Cards shows one product
+    under two paths): same title and price, or same page name."""
+    slug = re.sub(r"\.html?$", "", urlsplit(it["url"]).path.rstrip("/").rsplit("/", 1)[-1].lower())
+    return re.sub(r"\W+", "", it["title"].lower()), it.get("price"), slug
+
+
+def check_shop(shop):
+    session = shop_session(shop)
     try:
         items, errors, n_sources = READERS[shop["type"]](session, shop)
         if not items and shop.get("fallback_urls"):
@@ -1197,6 +1228,15 @@ def main():
             elif prev.get("p") and it.get("preorder") is False and it["available"] is True:
                 if now - prev.get("rs_t", 0) >= RESTOCK_REPEAT_HOURS * 3600:
                     alerts.append(("instock", it))   # pre-order is now shipping / in stock
+            if (shop.get("confirm_on_page") and len(alerts) > n_before
+                    and alerts[-1][0] in ("new", "restock", "instock")):
+                recent = prev and now - prev.get("cf_t", 0) < CONFIRM_EVERY
+                confirmed = False if recent else page_in_stock(shop, it["url"])
+                if confirmed is False:              # its page says sold out (now, or a moment ago)
+                    print(f"    page says sold out, no alert: {it['title'][:60]}")
+                    alerts.pop()
+                    it["available"] = False
+                    it["cf_t"] = prev["cf_t"] if recent else now
             rec = {"t": it["title"][:120], "a": it["available"], "m": 0,
                    "p": bool(it.get("preorder")) if it.get("preorder") is not None
                         else bool((prev or {}).get("p")),
@@ -1204,6 +1244,8 @@ def main():
             for k in ("drop_p", "drop_t", "rs_t"):
                 if prev and k in prev:
                     rec[k] = prev[k]
+            if it.get("cf_t"):
+                rec["cf_t"] = it["cf_t"]
             if len(alerts) > n_before and alerts[-1][0] in ("restock", "instock"):
                 rec["rs_t"] = now
             if it["price"]:
@@ -1218,6 +1260,15 @@ def main():
 
         st["pages_seen"] = sorted(pages_seen | {it["src"] for it in items.values() if it.get("src")})
         alerts = [a for a in alerts if worth_alerting(a[1])]
+        uniq, sigs = [], set()
+        for kind, it in alerts:
+            t, p, slug = same_product_sig(it)
+            if (kind, t, p) in sigs or (len(slug) > 15 and (kind, slug) in sigs):
+                print(f"    same product listed twice, one alert: {it['title'][:60]}")
+                continue
+            sigs |= {(kind, t, p), (kind, slug)}
+            uniq.append((kind, it))
+        alerts = uniq
         drops = [d for d in drops if worth_alerting(d[0])]
 
         if complete:
