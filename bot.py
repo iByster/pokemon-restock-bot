@@ -803,6 +803,7 @@ def same_product_sig(it):
     """Two listings of one product (Lex Shop lists some tins twice, Ram Cards shows one product
     under two paths): same title and price, or same page name."""
     slug = re.sub(r"\.html?$", "", urlsplit(it["url"]).path.rstrip("/").rsplit("/", 1)[-1].lower())
+    slug = re.sub(r"-\d{3,}$", "", slug)      # Lex Shop: ...-zeraora, ...-zeraora-65394, ...-65395
     return re.sub(r"\W+", "", it["title"].lower()), it.get("price"), slug
 
 
@@ -1269,6 +1270,22 @@ def main():
             sigs |= {(kind, t, p), (kind, slug)}
             uniq.append((kind, it))
         alerts = uniq
+        # One product, several addresses (Lex Shop's Mega Forces Tin has 4): whichever address shows
+        # up, a product gets one BACK IN STOCK / NOW IN STOCK per RESTOCK_REPEAT_HOURS, not one each.
+        cool = {k: t for k, t in st.get("rs_sigs", {}).items() if now - t < RESTOCK_REPEAT_HOURS * 3600}
+        kept = []
+        for kind, it in alerts:
+            if kind in ("restock", "instock"):
+                t, p, slug = same_product_sig(it)
+                keys = ["t:" + t] + (["s:" + slug] if len(slug) > 15 else [])
+                if any(k in cool for k in keys):
+                    print(f"    same product alerted < {RESTOCK_REPEAT_HOURS} h ago, skipped: {it['title'][:60]}")
+                    continue
+                for k in keys:
+                    cool[k] = now
+            kept.append((kind, it))
+        alerts = kept
+        st["rs_sigs"] = cool
         drops = [d for d in drops if worth_alerting(d[0])]
 
         if complete:
