@@ -780,6 +780,7 @@ def shop_session(shop):
     return session
 
 
+SIBLING_HOURS = 2           # another address of a product in stock this recently = not a restock
 CONFIRM_EVERY = 30 * 60      # a product page that said "sold out" is asked again after this long
 
 
@@ -1273,11 +1274,18 @@ def main():
         # One product, several addresses (Lex Shop's Mega Forces Tin has 4): whichever address shows
         # up, a product gets one BACK IN STOCK / NOW IN STOCK per RESTOCK_REPEAT_HOURS, not one each.
         cool = {k: t for k, t in st.get("rs_sigs", {}).items() if now - t < RESTOCK_REPEAT_HOURS * 3600}
+        # When another address of the same product was buyable a moment ago, nothing came back in
+        # stock: the shop only showed a different address this time.
+        seen_in = {k: v for k, v in st.get("in_sigs", {}).items() if now - v[0] < SIBLING_HOURS * 3600}
         kept = []
         for kind, it in alerts:
             if kind in ("restock", "instock"):
                 t, p, slug = same_product_sig(it)
                 keys = ["t:" + t] + (["s:" + slug] if len(slug) > 15 else [])
+                me = norm_url(it["url"])
+                if any(k in seen_in and seen_in[k][1] != me for k in keys):
+                    print(f"    another address of it was in stock < {SIBLING_HOURS} h ago, skipped: {it['title'][:60]}")
+                    continue
                 if any(k in cool for k in keys):
                     print(f"    same product alerted < {RESTOCK_REPEAT_HOURS} h ago, skipped: {it['title'][:60]}")
                     continue
@@ -1286,6 +1294,12 @@ def main():
             kept.append((kind, it))
         alerts = kept
         st["rs_sigs"] = cool
+        for key, it in items.items():
+            if it["available"] is not False:        # listed and not marked sold out
+                t, p, slug = same_product_sig(it)
+                for k in ["t:" + t] + (["s:" + slug] if len(slug) > 15 else []):
+                    seen_in[k] = [now, norm_url(it["url"])]
+        st["in_sigs"] = seen_in
         drops = [d for d in drops if worth_alerting(d[0])]
 
         if complete:
