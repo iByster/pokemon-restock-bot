@@ -764,8 +764,66 @@ def read_next(session, shop):
     return items, errors, len(urls)
 
 
+EMAG_LIMITED = re.compile(r"ultim|limitat", re.I)
+
+
+def read_emag(session, shop):
+    """eMAG list pages (only products SOLD BY eMAG, via the /vendor/emag/ filter in the link:
+    marketplace sellers can sell fakes). Read from the product grid itself: eMAG writes prices as
+    326<sup>,70</sup> Lei, which the general reader would take for 70 lei. The grid also holds
+    empty placeholder cards (no name) that are skipped."""
+    items, errors = {}, []
+    for i, url in enumerate(shop["urls"]):
+        if i:
+            pause(shop)
+        try:
+            page = get(session, url)
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"{url}: {e}")
+            PAGE_STATS[(shop["name"], url)] = -1
+            if isinstance(e, requests.HTTPError) and e.response is not None \
+                    and e.response.status_code in (403, 429, 503, 511):
+                break                        # eMAG said stop: leave it alone until next run
+            continue
+        soup = BeautifulSoup(page, "html.parser")
+        found = 0
+        for card in soup.select(".card-item[data-name]"):
+            a = card.select_one("a.js-product-url[href]") or card.select_one("a[href*='/pd/']")
+            title = clean(card.get("data-name"))
+            if not a or not title:
+                continue
+            full = urljoin(url, a["href"])
+            p = card.select_one(".product-new-price")
+            price = to_price(re.sub(r"\s+", "", p.get_text(""))) if p else None
+            old = None
+            for el in card.select(".pricing .rrp-lp30d-content, .product-old-price"):
+                m = re.search(r"\d[\d.]*,\d{2}", el.get_text(""))
+                if m:
+                    old = max(old or 0, to_price(m.group(0)) or 0) or None
+            av_el = card.select_one("[class*='text-availability-']")
+            av_cls = " ".join(av_el.get("class", [])) if av_el else ""
+            av_txt = clean(av_el.get_text(" ")) if av_el else ""
+            pre = "pre_order" in av_cls or bool(PRE.search(av_txt))
+            if "out_of_stock" in av_cls or "unavailable" in av_cls or OOS.search(av_txt):
+                avail = False
+            elif av_el or price:
+                avail = True
+            else:
+                avail = None
+            items[norm_url(full)] = {
+                "title": title, "url": full.split("?")[0], "price": price, "old": old, "cur": None,
+                "available": avail, "preorder": pre, "src": url, "hint": hint_for(shop, url),
+                "card": (av_txt + " " + (p.get_text("") if p else "")).strip()[:200]}
+            found += 1
+        PAGE_STATS[(shop["name"], url)] = found
+        if not found:
+            title = soup.title.get_text(" ", strip=True)[:60] if soup.title else ""
+            print(f"    [debug] {url}: 0 products, {len(page)} bytes, title={title!r}")
+    return items, errors, len(shop["urls"])
+
+
 READERS = {"shopify": read_shopify, "woo": read_woo, "html": read_html, "inertia": read_inertia,
-           "next": read_next}
+           "next": read_next, "emag": read_emag}
 
 
 def shop_session(shop):
@@ -1088,6 +1146,8 @@ def main():
     if only:
         shops = [s for s in shops if s["name"] in only]
     all_shops = list(shops)
+    if not only:   # "github_only" shops run only on GitHub (listed in ONLY_SHOPS in watch.yml)
+        shops = [s for s in shops if not s.get("github_only")]
     if skip:
         shops = [s for s in shops if s["name"] not in skip]
     lane = os.environ.get("LANE", "").strip()
