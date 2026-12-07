@@ -496,6 +496,18 @@
         "https://noxlegacy.com/ro/c/single-cards-riftbound"
       ],
       "note": "Next.js shop (Timisoara). Each category page carries every product with real inStock / isPreorder flags, so one page = newest + in stock (the ?sort / ?instock filters only work in the browser). Singles: first page only (96 newest). No proxy (Cloudflare lets the server in)."
+    },
+    {
+      "name": "eMAG",
+      "type": "emag",
+      "github_only": true,
+      "urls": [
+        "https://www.emag.ro/jocuri-societate/brand/pokemon/vendor/emag/sort-iddesc/c"
+      ],
+      "delay": 2,
+      "every": 120,
+      "note": "Only Pokémon products SOLD BY eMAG (/vendor/emag/: marketplace sellers can sell fakes), newest first, no stock filter so sold-out items stay listed and restocks alert as BACK IN STOCK. Runs on GitHub only (github_only). If eMAG blocks GitHub, set \"use_proxy\": true. Riftbound: eMAG itself sells none (7 Dec), all marketplace.",
+      "exclude": "jucatori|trainer expert|figurin|plu[sș]|monopoly"
     }
   ]
 }
