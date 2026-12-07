@@ -505,9 +505,10 @@
         "https://www.emag.ro/jocuri-societate/brand/pokemon/vendor/emag/sort-iddesc/c"
       ],
       "delay": 2,
-      "every": 120,
-      "note": "Only Pokémon products SOLD BY eMAG (/vendor/emag/: marketplace sellers can sell fakes), newest first, no stock filter so sold-out items stay listed and restocks alert as BACK IN STOCK. Runs on GitHub only (github_only). If eMAG blocks GitHub, set \"use_proxy\": true. Riftbound: eMAG itself sells none (7 Dec), all marketplace.",
-      "exclude": "jucatori|trainer expert|figurin|plu[sș]|monopoly"
+      "every": 180,
+      "note": "Only Pokémon products SOLD BY eMAG (/vendor/emag/: marketplace sellers can sell fakes), newest first, no stock filter so sold-out items stay listed and restocks alert as BACK IN STOCK. Runs on GitHub only (github_only). eMAG blocks GitHub's servers (HTTP 511, 7 Dec) -> proxy, every 3 min like the other proxy shops (~65 KB per check, ~35 MB/day). Riftbound: eMAG itself sells none (7 Dec), all marketplace.",
+      "exclude": "jucatori|trainer expert|figurin|plu[sș]|monopoly",
+      "use_proxy": true
     }
   ]
 }
