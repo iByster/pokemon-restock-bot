@@ -5,6 +5,10 @@ on:
       shops:
         description: "Comma-separated shop names to test"
         default: "Bookcity,The Guild Hall,Carturesti"
+      proxy:
+        description: "Keep the proxy for shops that use it"
+        type: boolean
+        default: false
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -26,6 +30,8 @@ jobs:
           REPORT: "1"
           DRY_RUN: "1"
           STATE_FILE: /tmp/test_state.json
+          KEEP_PROXY: ${{ inputs.proxy && '1' || '' }}
+          PROXY_URL: ${{ inputs.proxy && secrets.PROXY_URL || '' }}
         run: |
           python - <<'PY'
           import json, os
@@ -33,7 +39,9 @@ jobs:
           d = json.load(open("shops.json", encoding="utf-8"))
           for s in d["shops"]:
               if s["name"] in names:
-                  s["enabled"] = True; s.pop("use_proxy", None)
+                  s["enabled"] = True
+                  if not os.environ.get("KEEP_PROXY"):
+                      s.pop("use_proxy", None)
           json.dump(d, open("shops.json", "w", encoding="utf-8"), ensure_ascii=False)
           PY
           python bot.py | grep -E "items|errors|Error" || true
