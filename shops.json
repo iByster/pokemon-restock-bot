@@ -107,11 +107,10 @@
         "https://www.lexshop.ro/riftbound-league-of-legends-tcg?o=news",
         "https://www.lexshop.ro/riftbound-league-of-legends-tcg/s-instock?o=news"
       ],
-      "note": "Proxy. Per game: newest page (new listings, pre-orders, possible drops: the only reason for the unfiltered page) + in-stock list newest first (restocks, price drops). PAUSED 11 Dec 2026: Cloudflare bot check, and the proxy was dropped.",
+      "note": "Proxy. Per game: newest page (new listings, pre-orders, possible drops: the only reason for the unfiltered page) + in-stock list newest first (restocks, price drops). Back 11 Dec 2026 through the Evomi proxy (Romanian exit): 200, no Cloudflare check.",
       "may_be_empty": [
         "https://www.lexshop.ro/riftbound-league-of-legends-tcg/s-instock?o=news"
-      ],
-      "enabled": false
+      ]
     },
     {
       "name": "Lex Shop singles",
@@ -130,12 +129,12 @@
       "kinds": {
         "-singles": "single"
       },
-      "note": "Singles, in-stock lists only, every 10 min (less time-critical, saves proxy data). PAUSED 11 Dec 2026: Cloudflare bot check, and the proxy was dropped.",
-      "enabled": false
+      "note": "Singles, in-stock lists only, every 10 min (less time-critical, saves proxy data). Back 11 Dec 2026 through the Evomi proxy (Romanian exit): 200, no Cloudflare check."
     },
     {
       "name": "Ram Cards",
       "type": "html",
+      "use_proxy": true,
       "urls": [
         "https://www.ramcards.ro/pokemon-tcg?o=news",
         "https://www.ramcards.ro/pokemon-tcg/s-instock?o=news",
@@ -144,7 +143,7 @@
         "https://www.ramcards.ro/raw-cards?o=news",
         "https://www.ramcards.ro/graded-cards?o=news"
       ],
-      "note": "Per game: newest page 1 (new, pre-orders, possible drops) + /s-instock newest (restocks; 43 Pokémon in stock fit on 1 page). Raw and graded: first page newest only.",
+      "note": "Per game: newest page 1 (new, pre-orders, possible drops) + /s-instock newest (restocks; 43 Pokémon in stock fit on 1 page). Raw and graded: first page newest only. Server gets HTTP 403 since 3 Dec 2026, so it goes through the Evomi proxy (11 Dec 2026).",
       "filter_urls": [
         "https://www.ramcards.ro/raw-cards?o=news",
         "https://www.ramcards.ro/graded-cards?o=news"
@@ -468,12 +467,11 @@
         "https://www.bookcity.ro/search/pokemon?cat=506&product_list_order=new"
       ],
       "unknown_is_in_stock": true,
-      "note": "Magento. Pokemon search in Carti de joc (cat=506), newest first. List shows everything as available, so only NEW listings and price drops. No Riftbound search: Bookcity has none and an empty search shows unrelated books. Blocks cloud servers -> proxy. The list calls everything buyable, so a NEW / BACK IN STOCK is only sent after the product page itself says in stock (confirm_on_page; a sold-out page is asked again every 30 min). PAUSED 11 Dec 2026: Cloudflare bot check, and the proxy was dropped.",
+      "note": "Magento. Pokemon search in Carti de joc (cat=506), newest first. List shows everything as available, so only NEW listings and price drops. No Riftbound search: Bookcity has none and an empty search shows unrelated books. Blocks cloud servers -> proxy. The list calls everything buyable, so a NEW / BACK IN STOCK is only sent after the product page itself says in stock (confirm_on_page; a sold-out page is asked again every 30 min). Back 11 Dec 2026 through the Evomi proxy (Romanian exit): 200, no Cloudflare check.",
       "filter_urls": [
         "https://www.bookcity.ro/search/pokemon?cat=506&product_list_order=new"
       ],
-      "confirm_on_page": ".product-info-main",
-      "enabled": false
+      "confirm_on_page": ".product-info-main"
     },
     {
       "name": "NOX Legacy",
