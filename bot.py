@@ -17,6 +17,7 @@ import os
 import random
 import re
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -101,6 +102,9 @@ MIN_PAGE_DELAY = 1.5       # seconds between pages of one shop, on top of its ow
 MAX_EXTRA_PAGES = 30       # safety limit for "paged_urls"
 INERTIA = {}               # site build ids, kept in the saved state
 PAGE_STATS = {}            # (shop name, page) -> items found, or -1 on error
+SKIPPED_PAGES = set()      # (shop name, page) of "slow_urls" left out this round (not due yet)
+PARTIAL_SHOPS = set()      # shops that left out a slow page this round: not a complete read
+SLOW_LOCK = threading.Lock()
 PAGES_BAD_BEFORE_WARNING = 360  # ~6 hours of failed 1-minute runs for one page: short outages aren't news
 DAILY_HOUR = 9             # daily health report, Romanian time
 MISSES_FOR_GONE = 3        # runs an item must be missing before "reappear" counts
@@ -539,6 +543,24 @@ def read_html(session, shop, urls=None):
             pre_fresh = True
             urls = [u for u in urls if u not in pre_urls]
             preorder, preorder_read = set(rec.get("keys", [])), len(pre_urls)
+    slow = set(shop.get("slow_urls") or []) if not is_fallback else set()
+    slow_due = set()
+    if slow:
+        # "slow_urls" + "slow_every" (s): heavy pages (paid proxy traffic) are read less often.
+        # A round that leaves one out is not a complete read: nothing counts as missing then.
+        slow_file = os.path.join(os.path.dirname(STATE_FILE) or ".", "slow_pages.json")
+        with SLOW_LOCK:
+            try:
+                last = json.load(open(slow_file)).get(shop["name"]) or {}
+            except (OSError, ValueError):
+                last = {}
+        every = shop.get("slow_every", 900)
+        slow_due = {u for u in slow if time.time() - last.get(u, 0) >= every - 30}
+        for u in slow - slow_due:
+            SKIPPED_PAGES.add((shop["name"], u))
+        if slow - slow_due:
+            PARTIAL_SHOPS.add(shop["name"])
+        urls = [u for u in urls if u not in slow or u in slow_due]
     if not is_fallback and shop.get("rotate_urls") and not (pre_urls and not pre_fresh):
         # (a round that reads the pre-order list skips the rotation: same number of pages)
         # small shops rate-limit: read the main pages every run, and the rest a few at a time
@@ -560,6 +582,17 @@ def read_html(session, shop, urls=None):
                 break
             continue
         PAGE_STATS[(shop["name"], url)] = len(res["found"])
+        if url in slow_due:                          # read OK: next one in "slow_every" seconds
+            with SLOW_LOCK:
+                try:
+                    saved = json.load(open(slow_file))
+                except (OSError, ValueError):
+                    saved = {}
+                saved.setdefault(shop["name"], {})[url] = time.time()
+                tmp = slow_file + ".tmp"
+                with open(tmp, "w") as fh:
+                    json.dump(saved, fh)
+                os.replace(tmp, slow_file)
         items.update(res["found"])
         listed |= res["everything"]
         if url in (shop.get("instock_urls") or []):
@@ -1199,7 +1232,7 @@ def main():
         if st.get("sig") != sig:
             st["init"] = False   # shop settings changed: re-learn silently, no alert flood
             st["sig"] = sig
-        complete = not errors
+        complete = not errors and name not in PARTIAL_SHOPS   # a slow page left out = partial read
         usable = bool(items)
 
         line = f"{'✅' if usable else '❌'} {name}: {len(items)} items"
@@ -1405,7 +1438,7 @@ def main():
             if rec["warned"]:
                 messages.append(f"✅ <b>{html.escape(sname)}</b>: page works again.\n{html.escape(page)}")
             rec.update(bad=0, warned=False, last_ok=now)
-    current = {f"{a} | {b}" for a, b in PAGE_STATS}
+    current = {f"{a} | {b}" for a, b in PAGE_STATS} | {f"{a} | {b}" for a, b in SKIPPED_PAGES}
     ran = {x["name"] for x in shops}
     for key in list(pages):
         if key.split(" | ", 1)[0] in ran and key not in current:

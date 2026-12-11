@@ -99,6 +99,11 @@
       "name": "Lex Shop",
       "type": "html",
       "use_proxy": true,
+      "slow_urls": [
+        "https://www.lexshop.ro/pokemon-tcg/s-instock?o=news",
+        "https://www.lexshop.ro/riftbound-league-of-legends-tcg/s-instock?o=news"
+      ],
+      "slow_every": 900,
       "delay": 3,
       "reappear_is_restock": true,
       "urls": [
@@ -107,7 +112,7 @@
         "https://www.lexshop.ro/riftbound-league-of-legends-tcg?o=news",
         "https://www.lexshop.ro/riftbound-league-of-legends-tcg/s-instock?o=news"
       ],
-      "note": "Proxy. Per game: newest page (new listings, pre-orders, possible drops: the only reason for the unfiltered page) + in-stock list newest first (restocks, price drops). Back 11 Dec 2026 through the Evomi proxy (Romanian exit): 200, no Cloudflare check.",
+      "note": "Proxy. Per game: newest page (new listings, pre-orders, possible drops: the only reason for the unfiltered page) + in-stock list newest first (restocks, price drops). Back 11 Dec 2026 through the Evomi proxy (Romanian exit): 200, no Cloudflare check. The /s-instock pages come uncompressed (~0.5 MB each, ~5x the newest pages), so they are slow_urls: read every 15 min; newest pages every proxy round (5 min). The ?filters= stock filter is ignored by this shop (same as the newest page).",
       "may_be_empty": [
         "https://www.lexshop.ro/riftbound-league-of-legends-tcg/s-instock?o=news"
       ]
@@ -118,7 +123,7 @@
       "use_proxy": true,
       "delay": 3,
       "reappear_is_restock": true,
-      "every": 600,
+      "every": 1200,
       "urls": [
         "https://www.lexshop.ro/pokemon-tcg-singles/s-instock?o=news",
         "https://www.lexshop.ro/riftbound-singles/s-instock?o=news"
@@ -129,12 +134,17 @@
       "kinds": {
         "-singles": "single"
       },
-      "note": "Singles, in-stock lists only, every 10 min (less time-critical, saves proxy data). Back 11 Dec 2026 through the Evomi proxy (Romanian exit): 200, no Cloudflare check."
+      "note": "Singles, in-stock lists only, every 20 min (less time-critical, saves proxy data). Back 11 Dec 2026 through the Evomi proxy (Romanian exit): 200, no Cloudflare check."
     },
     {
       "name": "Ram Cards",
       "type": "html",
       "use_proxy": true,
+      "slow_urls": [
+        "https://www.ramcards.ro/pokemon-tcg/s-instock?o=news",
+        "https://www.ramcards.ro/riftbound-tcg/s-instock?o=news"
+      ],
+      "slow_every": 900,
       "urls": [
         "https://www.ramcards.ro/pokemon-tcg?o=news",
         "https://www.ramcards.ro/pokemon-tcg/s-instock?o=news",
@@ -143,7 +153,7 @@
         "https://www.ramcards.ro/raw-cards?o=news",
         "https://www.ramcards.ro/graded-cards?o=news"
       ],
-      "note": "Per game: newest page 1 (new, pre-orders, possible drops) + /s-instock newest (restocks; 43 Pokémon in stock fit on 1 page). Raw and graded: first page newest only. Server gets HTTP 403 since 3 Dec 2026, so it goes through the Evomi proxy (11 Dec 2026).",
+      "note": "Per game: newest page 1 (new, pre-orders, possible drops) + /s-instock newest (restocks; 43 Pokémon in stock fit on 1 page). Raw and graded: first page newest only. Server gets HTTP 403 since 3 Dec 2026, so it goes through the Evomi proxy (11 Dec 2026). /s-instock pages come uncompressed (~0.4-0.7 MB): slow_urls, every 15 min.",
       "filter_urls": [
         "https://www.ramcards.ro/raw-cards?o=news",
         "https://www.ramcards.ro/graded-cards?o=news"
