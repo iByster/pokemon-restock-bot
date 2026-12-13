@@ -1210,14 +1210,19 @@ def main():
     state = load_state()
     # results of the shops checked elsewhere (GitHub, the slow lane), so /status shows every shop
     for ext_file in [x.strip() for x in os.environ.get("EXTERNAL_STATE", "").split(",") if x.strip()]:
-        if not not_here or not os.path.exists(ext_file):
+        if (not not_here or not os.path.exists(ext_file)
+                or os.path.abspath(ext_file) == os.path.abspath(STATE_FILE)):   # not our own file
             continue
         try:
             with open(ext_file, encoding="utf-8") as f:
                 ext = json.load(f)
             for n in not_here:
-                if n in ext.get("shops", {}):
-                    state.setdefault("shops", {})[n] = ext["shops"][n]
+                # Each loop saves the copies it read, so an old copy of a shop can sit in another
+                # file (a shop the slow lane once saved, 11 days old): keep the newest record only.
+                rec, cur = ext.get("shops", {}).get(n), state.get("shops", {}).get(n)
+                if not rec or (cur and cur.get("last_ok", 0) > rec.get("last_ok", 0)):
+                    continue
+                state.setdefault("shops", {})[n] = rec
                 for k, v in ext.get("pages", {}).items():
                     if k.startswith(n + " | "):
                         state.setdefault("pages", {})[k] = v
