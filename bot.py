@@ -19,6 +19,7 @@ import re
 import sys
 import threading
 import time
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -891,6 +892,23 @@ def page_in_stock(shop, url):
     return avail
 
 
+def product_keys(title, url, price):
+    """Keys that tie one product's addresses together (Lex Shop shows a product under
+    /trading-card-games/ and /pokemon-tcg/, with and without -englez or -65394): the page name
+    without those endings, and the title (without a leading "Pokemon TCG -") with its price."""
+    def plain(x):
+        return unicodedata.normalize("NFKD", x or "").encode("ascii", "ignore").decode().lower()
+    slug = plain(re.sub(r"\.html?$", "", urlsplit(url or "").path.rstrip("/").rsplit("/", 1)[-1]))
+    slug = re.sub(r"-(englez|engleza|english|en|eng)$", "", re.sub(r"-\d{3,}$", "", slug))
+    slug = re.sub(r"-\d{3,}$", "", slug)
+    t = re.sub(r"^(pokemon tcg|pokemon|riftbound)\s*[-:]\s*", "", plain(title).strip())
+    t = re.sub(r"\W+", "", t)
+    keys = {"s:" + slug} if len(slug) > 15 else set()
+    if len(t) > 12 and price:
+        keys.add(f"t:{t}|{price}")
+    return keys
+
+
 def same_product_sig(it):
     """Two listings of one product (Lex Shop lists some tins twice, Ram Cards shows one product
     under two paths): same title and price, or same page name."""
@@ -1304,14 +1322,26 @@ def main():
         reappear = shop.get("reappear_is_restock", shop["type"] == "woo")
         alerts, drops = [], []
         pages_seen = set(st.get("pages_seen", []))
+        by_product = {}      # product key -> addresses already known (one product, several addresses)
+        for k, r in known.items():
+            for pk in product_keys(r.get("t"), k, r.get("pr")):
+                by_product.setdefault(pk, set()).add(k)
         for key, it in items.items():
             prev = known.get(key)
             n_before = len(alerts)
             if prev is None:
                 # a page read for the first time isn't news: learn it, don't announce it
                 first_look = it.get("src") and it["src"] not in pages_seen
-                if it["available"] is not False and not first_look:
-                    alerts.append(("new", it))
+                # the same product already known under another address isn't a NEW product
+                twins = {a for pk in product_keys(it["title"][:120], key, it["price"])
+                         for a in by_product.get(pk, ()) if a != key}
+                twin_buyable = any(known[a].get("a") is not False and known[a].get("m", 0) < MISSES_FOR_GONE
+                                   for a in twins)
+                if twins and not first_look and (twin_buyable or it["available"] is False):
+                    print(f"    another address of a known product, no NEW alert: {it['title'][:60]}")
+                elif it["available"] is not False and not first_look:
+                    # known product, every other address sold out or gone: it's back, not new
+                    alerts.append(("restock" if twins else "new", it))
                 elif not first_look and it.get("kind") != "single":
                     alerts.append(("possible", it))   # listed but sold out / coming soon: a drop may follow
             elif prev.get("a") is False and it["available"] is True:
